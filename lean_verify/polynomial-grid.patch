@@ -1,0 +1,1133 @@
+diff --git a/grh/scripts/PolynomialGridAudit.lean b/grh/scripts/PolynomialGridAudit.lean
+new file mode 100644
+index 0000000..52b5521
+--- /dev/null
++++ b/grh/scripts/PolynomialGridAudit.lean
+@@ -0,0 +1,40 @@
++import Main
++import New.Reduction.PolynomialGrid
++
++/-- The concrete exponent and the bound for the actual normalized prime sum. -/
++example {P : New.Parameters} (D : New.Data P) :
++    D.gridLevelGen = D.piM ^ (D.natX ^ 40) ∧
++    D.m * D.totalRemainder ≤ D.f * D.a * D.logB ^ 5 :=
++  ⟨rfl, New.star_inequality D⟩
++
++open Filter
++
++private def exampleParameters : New.Parameters where
++  q₀ := 18480
++  d := 9239
++  dvd_q₀ := by decide
++  d_prime := by norm_num
++  q₀_dvd_and_not_dvd := by decide
++
++/-- A concrete permissible pair with the cutoff exponent 1/120. Its level-prime
++data exist for every sufficiently large integer x. -/
++theorem eventually_example_polynomial_grid :
++    ∀ᶠ x : ℕ in atTop, ∃ D : New.Data exampleParameters,
++      D.x = x ∧ D.gridLevelGen = D.piM ^ (D.natX ^ 40) ∧
++      D.m * D.totalRemainder ≤ D.f * D.a * D.logB ^ 5 := by
++  filter_upwards [New.eventually_exists_data_scales exampleParameters
++    (ε := 1 / 120) (by norm_num) (by norm_num)] with x hx
++  obtain ⟨D, h_x, -, -, -⟩ := hx
++  exact ⟨D, h_x, rfl, New.star_inequality D⟩
++
++#print axioms New.Data.exists_polynomial_grid_auxiliary_data
++#print axioms New.Data.polynomial_grid_completion
++#print axioms New.Data.exists_polynomial_grid_translates
++#print axioms New.Data.polynomial_grid_remainder_bound
++#print axioms New.star_inequality
++#print axioms riemannHypothesis
++#print axioms riemannZeta_eq_zero_re
++#print axioms LFunction_ne_zero_of_half_lt_re
++#print axioms LFunction_eq_zero_re
++#print axioms LFunction_eq_zero_re_of_isPrimitive
++#print axioms eventually_example_polynomial_grid
+diff --git a/grh/src/New/Determinant/AuxiliaryForms/DeepLevelVanishing.lean b/grh/src/New/Determinant/AuxiliaryForms/DeepLevelVanishing.lean
+index 170ee34..ff22839 100644
+--- a/grh/src/New/Determinant/AuxiliaryForms/DeepLevelVanishing.lean
++++ b/grh/src/New/Determinant/AuxiliaryForms/DeepLevelVanishing.lean
+@@ -44,7 +44,7 @@ Notions from other files:
+   `1`; `V.move x` is the space `V` with its adelic frame multiplied by `x`.
+ * `New.Data.principalForms`, `New.Data.gridLevelForms`: the forms fixed by `D.chosenLevel`, and the
+   forms on `Ỹ^i_0` fixed by the deep level, that is, the principal level of
+-  `D.gridLevelGen = D.piM ^ D.natB`, where `D.piM * star D.piM = D.M` is `M`.
++  `D.gridLevelGen = D.piM ^ D.gridExponent`, where `D.piM * star D.piM = D.M` is `M`.
+ * `New.Data.spaceY`: the hermitian space `Y_j` with its adelic frame, chosen as in
+   `New.Data.exists_space_isStd_of_le_and_gram_eq_of_lt`.
+ * `(l w).HasLargeGap B`: the entries of `l w = 2λ` are distinct, of the parity of `card n - 1`, and
+@@ -677,10 +677,10 @@ section RowsReached
+ 
+ open Matrix.Norms.L2Operator
+ 
+-/-- At every infinite place the generator `D.gridLevelGen = D.piM ^ D.natB` of the deep level
+-has modulus `√D.M ^ D.natB`. -/
++/-- At every infinite place the generator `D.gridLevelGen = D.piM ^ D.gridExponent` of the deep level
++has modulus `√D.M ^ D.gridExponent`. -/
+ lemma New.Data.norm_gridLevelGen {P : Parameters} (D : Data P)
+-    (w : NumberField.InfinitePlace D.E) : ‖Φ w D.gridLevelGen.val‖ = √D.M ^ D.natB := by
++    (w : NumberField.InfinitePlace D.E) : ‖Φ w D.gridLevelGen.val‖ = √D.M ^ D.gridExponent := by
+   have h_sq : ‖Φ w D.piM‖ ^ 2 = D.M := by
+     simpa [sq] using congrArg (fun a : NumberField.RingOfIntegers D.E ↦ ‖Φ w a‖) D.piM_mul_star
+   simp [← h_sq]
+diff --git a/grh/src/New/Determinant/AuxiliaryForms/FirstPath.lean b/grh/src/New/Determinant/AuxiliaryForms/FirstPath.lean
+index fc55d6c..ba7e395 100644
+--- a/grh/src/New/Determinant/AuxiliaryForms/FirstPath.lean
++++ b/grh/src/New/Determinant/AuxiliaryForms/FirstPath.lean
+@@ -57,7 +57,7 @@ column has the nodes `0, …, m`. Let `χ = gridChar ϑ (!z) i n'` be the idele
+ of the restriction `upsilonU1` to `U(1)` of the splitting character of the Weil representation.
+ Then `χ` is trivial on the determinant `detFin s u` of every finite integral point `u` of a unitary
+ group that is trivial modulo `triangleModulus z ϑ`, the ideal `π_M Q` for the `Y` and
+-`π_M ^ D.natB` for the `Ỹ`. The signs `s` are those of the hermitian form at the infinite places
++`π_M ^ D.gridExponent` for the `Ỹ`. The signs `s` are those of the hermitian form at the infinite places
+ and do not matter at the finite ones. -/
+ lemma gridChar_detFin_eq_one (z : Bool) (ϑ : D.MFoldTwist) (i : ℕ) (n' : Type) [Fintype n']
+     {n : Type} [Fintype n] [DecidableEq n] (s : n → ℤˣ) {u : stdLevel D.E n}
+@@ -200,7 +200,7 @@ lemma integral_transposedChain_mul_weightedChain (z : Bool) (ϑ : D.MFoldTwist)
+ 
+ /-- The grid of the `Ỹ` (the Boolean `true`) has the weight of the `Y` with the opposite sign, so
+ its `TriangleForm`s are conjugate forms; `D.triangleBase true` consists of those on `Ỹ^0_0` of level
+-`𝔟 = D.piM ^ D.natB`. The weighted chain of all `D.m` theta lifts `New.Data.triangleLift` from
++`𝔟 = D.piM ^ D.gridExponent`. The weighted chain of all `D.m` theta lifts `New.Data.triangleLift` from
+ `Ỹ^0_0` to `Ỹ^m_0`, for the trivial twist `1`, is injective on this space. -/
+ lemma eq_zero_of_weightedChain_triangleLift_eq_zero {y : D.triangleBase true}
+     (hy : Exchange.weightedChain (D.triangleGLCard true) (D.triangleLift true) 1 0 D.m y = 0) :
+@@ -210,7 +210,7 @@ lemma eq_zero_of_weightedChain_triangleLift_eq_zero {y : D.triangleBase true}
+ 
+ /-- Let `Ỹ^i_0` be the hermitian space at the node `(0, i)` of the grid of the `Ỹ` (the Boolean
+ `true`), and `D.gridLevelForms i` the forms of level `𝔟` on it: those fixed under right translation
+-by the finite integral points congruent to `1` modulo `𝔟 = D.piM ^ D.natB`, a power of the generator
++by the finite integral points congruent to `1` modulo `𝔟 = D.piM ^ D.gridExponent`, a power of the generator
+ of the product of the chosen places. For `i < m` the transposed theta lift from `Ỹ^(i+1)_0` to
+ `Ỹ^i_0` is weighted by the index of that level on `Ỹ^i_0`. The composite
+ `Θ^♭ = D.transposedChain 1 true 0` of all `D.m` of them, for the trivial twist `1`, maps forms of
+@@ -289,7 +289,7 @@ variable {P : Parameters} (D : Data P)
+ The level `J_M` consists of the finite integral points that are congruent to `1` modulo every chosen
+ place, that is, modulo every prime divisor of `π_M = D.piM`; `principalForms` are the forms of this
+ level. There is a real point `g₀` of `U(Ỹ^0_0)` such that for every such form `y ≠ 0` on `Y₀` there
+-is a form `φ` of level `𝔟 = π_M ^ D.natB` on the definite space `Ỹ^m_0` (`gridLevelForms D.m`) with
++is a form `φ` of level `𝔟 = π_M ^ D.gridExponent` on the definite space `Ỹ^m_0` (`gridLevelForms D.m`) with
+ a nonzero pairing `diagonalPeriodForm` of the conjugate `conjForm` of `y` and `Θ^♭ φ` at `g₀`: the
+ integral of `star (y h)` times `(Θ^♭ φ) (h g₀)` over `U(Y₀)`. Here `Θ^♭` is
+ `D.transposedChain 1 true 0`, the composite of the transposed theta lifts whose datum at the places
+@@ -333,7 +333,7 @@ def IsFlatRestriction (g : GInf D.E (D.gridSigns true 0 0 0))
+         (D.transposedChain 1 true 0 φ)
+ 
+ /-- Let `g` be a real point (`GInf`) of the unitary group of `Ỹ^0_0`, the sum of `Y₀ = D.spaceY 0`
+-and a line. Some linear map `r` from the forms of level `𝔟 = π_M ^ D.natB`, where `π_M = D.piM`, on
++and a line. Some linear map `r` from the forms of level `𝔟 = π_M ^ D.gridExponent`, where `π_M = D.piM`, on
+ `Ỹ^m_0` (`gridLevelForms D.m`) to the forms on `Y₀` of level `J_M` (`principalForms`: integral
+ points congruent to `1` modulo the prime divisors of `π_M`) satisfies `IsFlatRestriction g`. -/
+ lemma exists_isFlatRestriction (g : GInf D.E (D.gridSigns true 0 0 0)) :
+@@ -345,7 +345,7 @@ lemma exists_isFlatRestriction (g : GInf D.E (D.gridSigns true 0 0 0)) :
+   exact ⟨proj ∘ₗ thetaFlat, fun φ ↦ h_proj (thetaFlat φ)⟩
+ 
+ /-- Let `Ỹ^0_0` be the orthogonal sum of `Y₀` and a line. There are a real point `g` of its unitary
+-group and a surjective linear map `r` from the forms of level `𝔟 = π_M ^ D.natB` on `Ỹ^m_0` to the
++group and a surjective linear map `r` from the forms of level `𝔟 = π_M ^ D.gridExponent` on `Ỹ^m_0` to the
+ forms on `Y₀` of level `J_M` with `IsFlatRestriction g r`: every form `y` on `Y₀` of level
+ `𝔪₀ = π_M Q`, for an `m`-fold twist with modulus `Q`, has the same Petersson product with `r φ` as
+ with the function `h ↦ (Θ^♭ φ) (h g)` on `U(Y₀)`. -/
+diff --git a/grh/src/New/Determinant/AuxiliaryForms/GridFirstColumns.lean b/grh/src/New/Determinant/AuxiliaryForms/GridFirstColumns.lean
+index af53e0c..888b99b 100644
+--- a/grh/src/New/Determinant/AuxiliaryForms/GridFirstColumns.lean
++++ b/grh/src/New/Determinant/AuxiliaryForms/GridFirstColumns.lean
+@@ -76,13 +76,13 @@ lemma disjoint_edges_column {D : Data P} {b : ℕ} (hb : b ≤ D.m) :
+ /-- Reduction modulo `𝔪₀ = π_M Q` from the residue ring of `𝔪 = 𝔟Q` (`reduceToTriangle ϑ false`, for
+ the grid of the `Y`) is a local homomorphism, because the two moduli have the same primes. -/
+ instance (D : Data P) (ϑ : D.MFoldTwist) : IsLocalHom (reduceToTriangle ϑ false) where
+-  -- A unit modulo an ideal `I` is a unit modulo `I ^ D.natB`, which lies in the ideal of `𝔪`.
++  -- A unit modulo an ideal `I` is a unit modulo `I ^ D.gridExponent`, which lies in the ideal of `𝔪`.
+   map_nonunit := Quot.ind fun _ h ↦
+-    ((isUnit_mk_pow_iff_isUnit_mk _ (NeZero.ne D.natB)).2 h).map
++    ((isUnit_mk_pow_iff_isUnit_mk _ (NeZero.ne D.gridExponent)).2 h).map
+       (factor (by simp [levelModulus, mul_pow, mul_mono, pow_le_self NeZero.out]))
+ 
+ /-- Let `π_M = D.piM`, let `Q` be the product of the places of a twist `ϑ`, and put `𝔪₀ = π_M Q` and
+-`𝔪 = π_M ^ D.natB * Q` (`gridModulus ϑ`). For the space `Y_j` at the node `(false, 0, j)`, the order
++`𝔪 = π_M ^ D.gridExponent * Q` (`gridModulus ϑ`). For the space `Y_j` at the node `(false, 0, j)`, the order
+ `triangleGLCard false ϑ j` of `GL(Y_j)` modulo `𝔪₀` is a number `C`, the same for all `ϑ`, times
+ `levelIndex ϑ false 0 j`. -/
+ lemma exists_triangleGLCard_eq_mul_levelIndex (D : Data P) (j : ℕ) :
+@@ -155,7 +155,7 @@ lemma diagonalPeriodForm_formRep (D : Data P) (ϑ : D.MFoldTwist) {j : ℕ} {hj
+   simp only [F, h_mul] -- before `Prod.mul_def` takes the product in `h_mul` apart
+   simp [Prod.mul_def]
+ 
+-/-- Let `𝔟` be `D.gridLevelGen = D.piM ^ D.natB`. A form `φ` in `D.gridLevelForms 0`, that is of
++/-- Let `𝔟` be `D.gridLevelGen = D.piM ^ D.gridExponent`. A form `φ` in `D.gridLevelForms 0`, that is of
+ level `𝔟` on `Ỹ^0_0`, is fixed under `formRep` by the block matrix
+ `U.block (D.gridDiagEquiv 0) (u, 1)`, written `diag(u, 1)`, for every `u` on `Y₀` in
+ `principalLevel` of `𝔟`. -/
+@@ -185,7 +185,7 @@ lemma gridKernel_zero_true_eq_star (D : Data P) :
+ product. The chosen places are the prime divisors of `π_M = D.piM`, and `J_M = D.chosenLevel` is the
+ group of integral points that reduce to `1` at them. The family `(D.levelPlaces ϑ).placeAt` adds the
+ places of the modulus `Q` of a twist `ϑ`, so its level `levelOf … ⊥` is the level `𝔪₀ = π_M Q`. The
+-space `gridLevelForms 0` consists of the forms on `Ỹ^0_0` of principal level `𝔟 = π_M ^ D.natB`. At
++space `gridLevelForms 0` consists of the forms on `Ỹ^0_0` of principal level `𝔟 = π_M ^ D.gridExponent`. At
+ a real point `g` there is a linear map `periodRepr` from it to the forms on `Y₀` of level `J_M` such
+ that, for every `ϑ` and every form `y` on `Y₀` of level `𝔪₀`, the Petersson product of `y` and
+ `periodRepr φ` is the period at `g` of the conjugate of `y` and `φ`. -/
+@@ -464,7 +464,7 @@ lemma pointTransposedLift_eq_sum {ϑ : D.MFoldTwist} {z : Bool} {b : ℕ} :
+   rfl
+ 
+ /-- Let `b ≤ m = D.m` and take the first column of the grid `z` from `(0, m)` down to `(0, b)`. With
+-`π_M = D.piM`, `𝔟 = π_M ^ D.natB` and `Q` the product of the places of `ϑ`, the modulus
++`π_M = D.piM`, `𝔟 = π_M ^ D.gridExponent` and `Q` the product of the places of `ϑ`, the modulus
+ `triangleModulus z ϑ` is `π_M Q` for `false` and `𝔟` for `true`, and `triangleGLCard z ϑ i` is the
+ order of `GL` of the node `(0, i)` modulo it. The composite `transposedChain ϑ z b` of the
+ transposed theta lifts `pointTransposedLift` along the column is the product of these orders,
+@@ -584,7 +584,7 @@ lemma map_eq_one_and_edgeChar_eq_one_of_mem_nodeLevel {ϑ : D.MFoldTwist} {z : B
+ 
+ /-- Let `g` be a family of invertible matrices modulo `gridModulus ϑ`, one at each node, whose
+ members on the first path (the nodes `(z, 0, i)`, `i ≤ D.m`) lie in `nodeLevel`: they are `1` for
+-`z = false` and `1` modulo `D.piM ^ D.natB` for `z = true`. Then `g` fixes `Ψ¹ = firstPointDatum`,
++`z = false` and `1` modulo `D.piM ^ D.gridExponent` for `z = true`. Then `g` fixes `Ψ¹ = firstPointDatum`,
+ the indicator that each matrix of the path reduces to the standard inclusion, under the action on
+ functions of tuples: the matrix from `p` to `q` becomes `(g q)⁻¹ * S (p, q) * g p`, and the value
+ is multiplied by the product of the characters of the edges at `det (g q) / det (g p)`. -/
+@@ -635,7 +635,7 @@ def firstPathDatum (ϑ : D.MFoldTwist) (S : EdgeTuple ϑ) : ℂ :=
+     firstPointDatum (tupleAction x.family S)
+ 
+ /-- Let `g` be an admissible family of invertible matrices modulo `gridModulus ϑ`: it is `1` at
+-`(false, 0, D.m)`, is `1` modulo `D.piM ^ D.natB` at `(true, 0, D.m)`, and at `(true, a, a)` is the
++`(false, 0, D.m)`, is `1` modulo `D.piM ^ D.gridExponent` at `(true, 0, D.m)`, and at `(true, a, a)` is the
+ block sum of `g (false, a, a)` with `1`. Then `g` fixes `Ψ⁰ = firstPathDatum ϑ` under translation
+ of the matrices (`tupleAction`) followed by multiplication by the product `edgeCharProd` of the
+ characters of the edges, because `Ψ⁰` is the sum of the translates of the indicator
+diff --git a/grh/src/New/Determinant/AuxiliaryForms/LastPath.lean b/grh/src/New/Determinant/AuxiliaryForms/LastPath.lean
+index 0b6bb9a..4a53c0c 100644
+--- a/grh/src/New/Determinant/AuxiliaryForms/LastPath.lean
++++ b/grh/src/New/Determinant/AuxiliaryForms/LastPath.lean
+@@ -41,7 +41,7 @@ Notions from other files:
+   its infinite places `D.Φ` and the number `m = D.m` of lifts in the chain.
+ * `New.Data.gridSpace`: the Hermitian space at the node `(z, i, j)`, for the offset `0`. It is
+   `Y^i_j` if `z = false` and `Ỹ^j_i` if `z = true`, and `Y_j = Y^0_j`.
+-* Moduli of a twist `ϑ` with places `Q`, where `ϖ = D.piM` and `b = D.natB`: `𝔪 = ϖ ^ b Q`
++* Moduli of a twist `ϑ` with places `Q`, where `ϖ = D.piM` and `b = D.natB`: `𝔪 = ϖ ^ e Q`
+   (`New.Data.gridModulus`), `𝔪₀ = ϖ Q` and `𝔟 = ϖ ^ b` (`New.Data.triangleModulus`). The level
+   `J(𝔞)` consists of the integral finite points that reduce to `1` modulo `𝔞`.
+ -/
+@@ -594,7 +594,7 @@ def lastPathLevel : Subgroup (Gf D.E (D.LastPathIndex z j)) :=
+ 
+ /-- For every twist `ϑ`, the level `lastPathLevel ϑ z j` at the node `(z, j, m)` of the last path
+ lies in the principal level `J(𝔟)`, the integral points that reduce to `1` modulo `𝔟`. Here `𝔟` is
+-generated by `D.gridLevelGen = ϖ ^ D.natB`, with `ϖ = D.piM`. It is the part of the modulus
++generated by `D.gridLevelGen = ϖ ^ D.gridExponent`, with `ϖ = D.piM`. It is the part of the modulus
+ `𝔪 = 𝔟 Q` of `ϑ` that does not depend on the places `Q` of `ϑ`. -/
+ theorem lastPathLevel_le_principalLevel (ϑ : D.MFoldTwist) (z : Bool) (j : ℕ) :
+     lastPathLevel ϑ z j ≤ principalLevel (D.LastPathIndex z j) D.gridLevelGen := by
+diff --git a/grh/src/New/Determinant/AuxiliaryForms/PathData.lean b/grh/src/New/Determinant/AuxiliaryForms/PathData.lean
+index c33bf98..c7068ed 100644
+--- a/grh/src/New/Determinant/AuxiliaryForms/PathData.lean
++++ b/grh/src/New/Determinant/AuxiliaryForms/PathData.lean
+@@ -16,7 +16,7 @@ and the periods formed with them.
+ 
+ ## Main definitions and results
+ 
+-* `New.Data.gridModulus`: the modulus `𝔪 = 𝔟 Q` with `𝔟 = ϖ ^ D.natB`. For the twist `1` it is `𝔟`
++* `New.Data.gridModulus`: the modulus `𝔪 = 𝔟 Q` with `𝔟 = ϖ ^ D.gridExponent`. For the twist `1` it is `𝔟`
+   (`New.Data.gridModulus_one_ideal`).
+ * `New.Data.liftMove`, `New.Data.transposedMove`: the theta lift `(a, b) → (a + 1, b)` and the
+   transposed lift `(a, b + 1) → (a, b)` with a single matrix as finite datum.
+@@ -45,7 +45,7 @@ namespace New.Data
+ ## The moduli and levels of the grids
+ 
+ * `New.Data.triangleModulus`: the modulus of the transposed lifts between the nodes `(0, b)`, whose
+-  datum is the indicator of an inclusion matrix: `𝔪₀ = ϖ Q` in grid `Y` and `𝔟 = ϖ ^ D.natB` in
++  datum is the indicator of an inclusion matrix: `𝔪₀ = ϖ Q` in grid `Y` and `𝔟 = ϖ ^ D.gridExponent` in
+   grid `Ỹ`. It divides the grid modulus (`New.Data.gridModulus_ideal_le_triangleModulus_ideal`).
+ -/
+ 
+@@ -58,17 +58,30 @@ variable {P : Parameters} {D : Data P} (ϑ : D.MFoldTwist)
+ /-- `D.natB` is nonzero. -/
+ instance instNeZeroNatB : NeZero D.natB := .of_pos D.nat_le_of_hasLogBound
+ 
+-/-- The element `ϖ ^ D.natB` of the ring of integers of `E`, with `ϖ = D.piM` the generator of
++variable (D) in
++/-- The exponent of the chosen places in the auxiliary grid. The weight `b` is unchanged. -/
++abbrev gridExponent : ℕ := D.natX ^ 40
++
++instance {u : Bool} : D.HasLogBound u (D.gridExponent : ℝ) (40 * D.logX) := by
++  have he : (D.gridExponent : ℝ) = D.x ^ 40 := by
++    simp [gridExponent, Data.x, D.exp_logX]
++  rw [he]
++  infer_instance
++
++instance instNeZeroGridExponent : NeZero D.gridExponent :=
++  .of_pos D.nat_le_of_hasLogBound
++
++/-- The element `ϖ ^ D.gridExponent` of the ring of integers of `E`, with `ϖ = D.piM` the generator of
+ the product of the chosen places. -/
+-abbrev gridLevelGen : NumberField.RingOfIntegers D.E := D.piM ^ D.natB
++abbrev gridLevelGen : NumberField.RingOfIntegers D.E := D.piM ^ D.gridExponent
+ 
+-/-- The modulus `ϖ^{natB} Q` of the twist `ϑ`: the product of the chosen places to the power
+-`D.natB`, times the product of the places of `ϑ`. -/
+-abbrev gridModulus : Modulus D.E := D.twistModulus ϑ D.natB
++/-- The modulus `ϖ^{e} Q` of the twist `ϑ`: the product of the chosen places to the power
++`D.gridExponent`, times the product of the places of `ϑ`. -/
++abbrev gridModulus : Modulus D.E := D.twistModulus ϑ D.gridExponent
+ 
+ lemma gridModulus_one_ideal : (D.gridModulus 1).ideal = span {D.gridLevelGen} := by
+   -- the trivial twist has no places, so its modulus is the untwisted one
+-  rw [show (D.gridModulus 1).ideal = (D.untwistedModulus D.natB).ideal by rfl',
++  rw [show (D.gridModulus 1).ideal = (D.untwistedModulus D.gridExponent).ideal by rfl',
+     D.ideal_untwistedModulus_eq_span]
+ 
+ /-- The twist whose places divide `New.Data.triangleModulus`: `ϑ` in the grid `false`, the trivial
+@@ -79,10 +92,10 @@ abbrev triangleTwist (ϑ : D.MFoldTwist) : Bool → D.MFoldTwist
+ 
+ variable (D) in
+ /-- The exponent of the chosen places in `New.Data.triangleModulus`: `1` in the grid `false`,
+-`D.natB` in the grid `true`. -/
++`D.gridExponent` in the grid `true`. -/
+ abbrev triangleExponent : Bool → ℕ
+   | false => 1
+-  | true => D.natB
++  | true => D.gridExponent
+ 
+ /-- The exponent `D.triangleExponent z` is nonzero in both grids. -/
+ instance instNeZeroTriangleExponent (z : Bool) : NeZero (D.triangleExponent z) := by
+@@ -90,7 +103,7 @@ instance instNeZeroTriangleExponent (z : Bool) : NeZero (D.triangleExponent z) :
+ 
+ /-- The modulus at the nodes `(0, b)` of grid `z` (the triangle of that grid), used for the
+ transposed lifts `New.Data.pointTransposedLift` between them: `𝔪₀ = ϖ Q`, with `Q` the product of
+-the places of `ϑ`, if `z` is false, and `𝔟 = ϖ ^ D.natB` if `z` is true. Here `ϖ = D.piM`. -/
++the places of `ϑ`, if `z` is false, and `𝔟 = ϖ ^ D.gridExponent` if `z` is true. Here `ϖ = D.piM`. -/
+ abbrev triangleModulus (z : Bool) (ϑ : D.MFoldTwist) : Modulus D.E :=
+   D.twistModulus (triangleTwist ϑ z) (D.triangleExponent z)
+ 
+@@ -99,9 +112,9 @@ lemma triangleModulus_false : triangleModulus false ϑ = D.twistModulus ϑ 1 :=
+ lemma triangleModulus_true : triangleModulus true ϑ = D.gridModulus 1 := rfl
+ 
+ /-- Let `ϑ` be an `m`-fold twist, `Q` the product of its places, `ϖ = D.piM` the generator of the
+-product of the chosen places, and `b = D.natB ≥ 1`. The triangle modulus of grid `z`, which is
+-`ϖ Q` for `z = false` (grid `Y`) and `ϖ ^ b` for `z = true` (grid `Ỹ`), divides the grid modulus
+-`ϖ ^ b Q`; this is stated as an inclusion of ideals. -/
++product of the chosen places, and `e = D.gridExponent ≥ 1`. The triangle modulus of grid `z`, which is
++`ϖ Q` for `z = false` (grid `Y`) and `ϖ ^ e` for `z = true` (grid `Ỹ`), divides the grid modulus
++`ϖ ^ e Q`; this is stated as an inclusion of ideals. -/
+ lemma gridModulus_ideal_le_triangleModulus_ideal (ϑ : D.MFoldTwist) (z : Bool) :
+     (gridModulus ϑ).ideal ≤ (triangleModulus z ϑ).ideal := by
+   let M : Ideal (NumberField.RingOfIntegers D.E) :=
+@@ -109,16 +122,16 @@ lemma gridModulus_ideal_le_triangleModulus_ideal (ϑ : D.MFoldTwist) (z : Bool)
+   let Q : Ideal (NumberField.RingOfIntegers D.E) := ∏ w : ϑ.Q, w.val.asIdeal
+   cases z with
+   | false =>
+-    change M ^ D.natB * Q ≤ M ^ 1 * Q
++    change M ^ D.gridExponent * Q ≤ M ^ 1 * Q
+     exact mul_mono_left (pow_le_pow_right NeZero.one_le)
+   | true =>
+     -- the trivial twist has no places, so its factor is the empty product `1`
+-    change M ^ D.natB * Q ≤ M ^ D.natB * 1
++    change M ^ D.gridExponent * Q ≤ M ^ D.gridExponent * 1
+     rw [mul_one]
+     exact Ideal.mul_le_left
+ 
+-/-- Reduction from the residue ring of `New.Data.gridModulus` = ϖ^b Q to that of
+-`New.Data.triangleModulus`, which is ϖQ for z false and ϖ^b for z true, with b = `D.natB`. -/
++/-- Reduction from the residue ring of `New.Data.gridModulus` = ϖ^e Q to that of
++`New.Data.triangleModulus`, which is ϖQ for z false and ϖ^e for z true, with e = `D.gridExponent`. -/
+ abbrev reduceToTriangle (z : Bool) :
+     NumberField.RingOfIntegers D.E ⧸ (gridModulus ϑ).ideal →+*
+       NumberField.RingOfIntegers D.E ⧸ (triangleModulus z ϑ).ideal :=
+@@ -132,7 +145,7 @@ end GridModuli
+ ## Spaces, characters, levels and moves of the two grids
+ 
+ The node `(false, a, b)` is `Y^a_b`, the node `(true, a, b)` is `Ỹ^b_a`, and `Y^0_j` is the space
+-`Y_j`. Throughout, `ϖ` generates the product of the chosen places, `𝔟 = ϖ ^ D.natB`, and Q is the
++`Y_j`. Throughout, `ϖ` generates the product of the chosen places, `𝔟 = ϖ ^ D.gridExponent`, and Q is the
+ product of the places of the twist ϑ.
+ -/
+ 
+@@ -359,7 +372,7 @@ def liftMove
+ unitary group of index type `n'`. The pair `(1, k)` is the point of the adelic unitary group of
+ signs `s` with real part `1` and finite part `k`, and `G.det` is its determinant. The character
+ `gridChar ϑ c l n` of U(1)(𝔸) at this determinant is `∏_{w ∣ 𝔪} ψ_w(det k mod w)`. Here
+-`𝔪 = gridModulus ϑ` is the product of the chosen places to the power `D.natB` times the product of
++`𝔪 = gridModulus ϑ` is the product of the chosen places to the power `D.gridExponent` times the product of
+ the places of the twist `ϑ`. The family `ψ = gridTamePart ϑ c l` of characters of the residue
+ fields is `ω ^ (l + 1)`, times the tame part of `ϑ ^ (l + 1)` if `c` is true, where
+ `ω = D.chiMLocal` is a fixed family that is trivial outside the chosen places. The index type `n`
+@@ -376,7 +389,7 @@ lemma gridChar_det {ϑ : D.MFoldTwist} (c : Bool) (l : ℕ) (n : Type) [Fintype
+   have h_one : TameChar.one.tamePart w = (1 : MulChar (ResField w) ℂ) := rfl
+   cases c <;> simp [liftTamePart, TameChar.pow, hw_chosen, h_one, ϑ.tamePart_eq_one w hw_twist]
+ 
+-/-- Let `𝔪 = 𝔟 Q` be the grid modulus of the twist `ϑ`, with `𝔟 = ϖ ^ D.natB` the grid modulus of
++/-- Let `𝔪 = 𝔟 Q` be the grid modulus of the twist `ϑ`, with `𝔟 = ϖ ^ D.gridExponent` the grid modulus of
+ the trivial twist, and let `n` be the basis index set of the node `(z, a, b)`. The number
+ `levelIndex ϑ z a b` is the index in `GL_n(O_E / 𝔪)` of the level `nodeLevel` of the node. In the
+ grid `Ỹ` (`z = true`), and in the grid `Y` for `a ≠ 0`, this level is the kernel of reduction modulo
+diff --git a/grh/src/New/Determinant/AuxiliaryForms/SpanningForms.lean b/grh/src/New/Determinant/AuxiliaryForms/SpanningForms.lean
+index 347d4cd..15f2cde 100644
+--- a/grh/src/New/Determinant/AuxiliaryForms/SpanningForms.lean
++++ b/grh/src/New/Determinant/AuxiliaryForms/SpanningForms.lean
+@@ -13,7 +13,7 @@ with delta forms, we get integrality and size for the chain of lifts from `Y₀`
+ restrictions of short forms. Throughout, `ϑ` is an `m`-fold twist, `Q` is its finite set of places,
+ `ϑ.normQ` is `Nm Q`, and sizes are measured by the parameters `x = D.x` and `b = D.b`. The
+ modulus `𝔪 = gridModulus ϑ` of the twist is the product of the chosen places to the power
+-`D.natB` (the number `b` as a natural number), times `Q`. The other numbers of the data that occur
++`D.gridExponent`, times `Q`. The other numbers of the data that occur
+ are the level `D.M`, the order `D.q₁` of the root of unity that generates `E` over
+ `K = ℚ(√-P.d)`, the prime `P.d`, the ranks `D.n j` and the parameter `D.r`; at most
+ `D.natB * D.r ^ 4` boxes occur in each diagram of a weight on the last path.
+@@ -70,8 +70,8 @@ denominators of each kernel on the last path. The first factor takes the datum o
+ standard data, and the second pays for the boxes of the diagram: `2 * D.n D.m` bounds the ranks on
+ that path and `D.natB * D.r ^ 4` the numbers of boxes. -/
+ def liftDenominator : ℕ :=
+-  (D.M ^ D.natB) ^ (2 * Core.numInfPlaces D.E * (2 * D.n D.m * (2 * D.n D.m))) *
+-    (D.M ^ D.natB * P.d) ^ (D.natB * D.r ^ 4)
++  (D.M ^ D.gridExponent) ^ (2 * Core.numInfPlaces D.E * (2 * D.n D.m * (2 * D.n D.m))) *
++    (D.M ^ D.gridExponent * P.d) ^ (D.natB * D.r ^ 4)
+ 
+ section Denominators
+ 
+@@ -89,9 +89,9 @@ gauges. -/
+ lemma liftDenominator_smul_lastPathEdgeDatum_mem_raises {ϑ : D.MFoldTwist} {p : ℕ} [Fact p.Prime]
+     [PadicPlace p] (hp : p.Coprime ϑ.normQ) (S : EdgeTuple ϑ) (z : Bool) {j : ℕ} (hj : j < D.m) :
+     (D.liftDenominator : ℂ) • lastPathEdgeDatum S z j ∈ (lastPathKernel ϑ z j).raises 1 1 1 := by
+-  have h_dvd : (D.M ^ D.natB) ^
++  have h_dvd : (D.M ^ D.gridExponent) ^
+         (2 * Core.numInfPlaces D.E * card (D.LastPathIndex z (j + 1) × D.LastPathIndex z j)) *
+-      (D.M ^ D.natB * P.d) ^ boxes (D.lastPathColumns z) (card (D.LastPathIndex z (j + 1))) ∣
++      (D.M ^ D.gridExponent * P.d) ^ boxes (D.lastPathColumns z) (card (D.LastPathIndex z (j + 1))) ∣
+       D.liftDenominator := by
+     grw [card_prod, boxes_lastPathColumns_le_natB_mul z hj, card_lastPathIndex_le z hj,
+       card_lastPathIndex_le z hj.le, liftDenominator]
+@@ -105,18 +105,18 @@ lemma liftDenominator_smul_lastPathEdgeDatum_mem_raises {ϑ : D.MFoldTwist} {p :
+ and `α = P.α D.towerExp` the fixed idele of the CM field `D.E`, for which `q₁ * α` and `α⁻¹` are
+ integral, with `q₁ = P.q₁ D.towerExp`. Write `star` for complex conjugation on the finite adeles of
+ `D.E`, `normQ` for the product of the norms of the places in the set `Q` of `ϑ`, `M = D.M` for the
+-level and `natB = D.natB` for the exponent of the chosen places in `𝔪`. The flip scalar
++level and `e = D.gridExponent` for the exponent of the chosen places in `𝔪`. The flip scalar
+ `u = star (t * α) / (t * α)` becomes an integral adele after multiplication by
+-`normQ * M ^ natB * q₁`. -/
++`normQ * M ^ D.gridExponent * q₁`. -/
+ lemma generator_inv_mul_normQ_mul_star_mem (ϑ : D.MFoldTwist) :
+     (gridModulus ϑ).generator⁻¹.val *
+-        algebraMap (NumberField.RingOfIntegers D.E) (Ô D.E) ↑(ϑ.normQ * D.M ^ D.natB) *
++        algebraMap (NumberField.RingOfIntegers D.E) (Ô D.E) ↑(ϑ.normQ * D.M ^ D.gridExponent) *
+       (star ((gridModulus ϑ).generator.val * (P.q₁ D.towerExp * (P.α D.towerExp).val)) *
+         (P.α D.towerExp)⁻¹.val) ∈
+       Ô D.E := by
+-  -- `t`, `q₁ * α` and `α⁻¹` are integral, and `t` divides `normQ * M ^ natB`.
++  -- `t`, `q₁ * α` and `α⁻¹` are integral, and `t` divides `normQ * M ^ D.gridExponent`.
+   have h_red : (gridModulus ϑ).reduction (algebraMap (NumberField.RingOfIntegers D.E) (Ô D.E)
+-      ↑(ϑ.normQ * D.M ^ D.natB)) = 0 :=
++      ↑(ϑ.normQ * D.M ^ D.gridExponent)) = 0 :=
+     (Modulus.reduction_eq_zero_iff _).2 (Ideal.mem_map_of_mem _ normQ_mul_M_pow_mem_modulus)
+   rw [Modulus.reduction_eq_zero_iff_generator_inv_mul_mem] at h_red
+   exact mul_mem h_red (mul_mem
+@@ -128,16 +128,16 @@ that does not divide it. Let `u` be the flip scalar `star (t * α) / (t * α)` o
+ `Unit`) over the finite adeles. For an infinite place `τ : D.Φ` of the CM field `D.E`, map the
+ matrix `(u ^ m)⁻¹` to `ℂ_[p]`. The map is the component at the prime above `p` of the embedding
+ `weightEmbedding ιₚ τ`. Let `δ` be the determinant of the image. For every integer `l`, the product
+-of `(M ^ natB * q₁) ^ (m * |l|)` and `(δ ^ l)⁻¹` has absolute value at most `1`. -/
++of `(M ^ D.gridExponent * q₁) ^ (m * |l|)` and `(δ ^ l)⁻¹` has absolute value at most `1`. -/
+ lemma norm_mul_det_flipScalar_zpow_le_one {ϑ : D.MFoldTwist} {p : ℕ} [Fact p.Prime] [PadicPlace p]
+     (hp : p.Coprime ϑ.normQ) (τ : D.Φ) (l : ℤ) :
+-    ‖((D.M ^ D.natB * D.q₁) ^ (D.m * l.natAbs) : ℕ) *
++    ‖((D.M ^ D.gridExponent * D.q₁) ^ (D.m * l.natAbs) : ℕ) *
+       (((((gridModulus ϑ).flipScalar Unit).val ^ D.m)⁻¹.map
+         (adeleExtension (weightEmbedding ιₚ τ))).det ^ l)⁻¹.val‖ ≤ 1 := by
+   -- According to the sign of `l`, the number has the norm of a power of the integral adele `a` or
+   -- of its conjugate, because `ϑ.normQ` is a `p`-adic unit.
+   let a : 𝔸f D.E := (gridModulus ϑ).generator⁻¹.1 *
+-      algebraMap (NumberField.RingOfIntegers D.E) (Ô D.E) ↑(ϑ.normQ * D.M ^ D.natB) *
++      algebraMap (NumberField.RingOfIntegers D.E) (Ô D.E) ↑(ϑ.normQ * D.M ^ D.gridExponent) *
+     (star ((gridModulus ϑ).generator.1 * (P.q₁ D.towerExp * (P.α D.towerExp).1)) *
+       (P.α D.towerExp)⁻¹.1)
+   obtain ⟨k, c, hc, hlc⟩ : ∃ k : ℕ, ∃ c ∈ Ô D.E, (l = k ∧ c = a) ∨ (l = -k ∧ c = star a) := by
+@@ -157,12 +157,12 @@ end Denominators
+ seal Finset.univ in
+ /-- The pairing `lastPathPairing v' v = v' ⬝ᵥ lastPathBranching *ᵥ v` of the two halves at the
+ middle of the last path, given by an integer branching matrix, is cleared by one natural number
+-`N ≠ 0` with `log N ≤ x ^ 98 * b ^ 2`. For every twist `ϑ` and every prime `p` prime to the norm
++`N ≠ 0` with `log N ≤ x ^ 75 * b * log b`. For every twist `ϑ` and every prime `p` prime to the norm
+ `ϑ.normQ` of its places, if `v'` has gauge at most `1` at `g` and `v` at the block point
+ `lastPathBlockPoint ϑ g = diag (g, u ^ m)`, with `u` the flip scalar of the modulus `gridModulus ϑ`,
+ then `N` times the pairing of `v'` and `v`, read `p`-adically by `ιₚ`, is integral. -/
+ lemma exists_norm_mul_lastPathPairing_le_one : ∃ N ≠ (0 : ℕ),
+-    log N ≤ D.x ^ 98 * D.b ^ 2 ∧
++    log N ≤ D.x ^ 75 * D.b * D.logB ∧
+     ∀ {ϑ : D.MFoldTwist} {p : ℕ} [Fact p.Prime] [PadicPlace p], p.Coprime ϑ.normQ →
+       ∀ {g : Gf D.E (D.LastPathIndex false D.m)} {v' : D.LastPathVector false D.m}
+         {v : D.LastPathVector true D.m},
+@@ -177,10 +177,10 @@ lemma exists_norm_mul_lastPathPairing_le_one : ∃ N ≠ (0 : ℕ),
+   have hL_le (τ : D.Φ) : (L τ).natAbs ≤ D.natB * D.r ^ 4 + ⌈20 * D.b⌉₊ :=
+     (hL τ).trans (add_le_add (boxes_lastPathColumns_le_natB_mul true le_rfl)
+       (natAbs_lastPathDetExp_le true le_rfl τ))
+-  let N (τ : D.Φ) : ℕ := (D.M ^ D.natB * D.q₁) ^ (D.m * (L τ).natAbs)
+-  have h_log : log (∏ τ, N τ : ℕ) ≤ D.x ^ 98 * D.b ^ 2 :=
++  let N (τ : D.Φ) : ℕ := (D.M ^ D.gridExponent * D.q₁) ^ (D.m * (L τ).natAbs)
++  have h_log : log (∏ τ, N τ : ℕ) ≤ D.x ^ 75 * D.b * D.logB :=
+     calc _ = ∑ τ, D.m * (L τ).natAbs *
+-          (D.natB * log D.M + (log P.q₀ + log (towerDeg D.towerExp))) := by
++          (D.gridExponent * log D.M + (log P.q₀ + log (towerDeg D.towerExp))) := by
+           simp [N, log_prod, log_mul, NeZero.ne, -Nat.cast_natAbs]
+       _ ≤ _ := by
+           grw [hL_le]
+@@ -214,14 +214,14 @@ lemma exists_norm_mul_lastPathPairing_le_one : ∃ N ≠ (0 : ℕ),
+         (prod_le_one₀ (fun _ _ ↦ norm_nonneg _) fun τ _ ↦
+       norm_mul_det_flipScalar_zpow_le_one hp τ (L τ))).trans h_int
+ 
+-/-- There is a natural number `0 < N ≤ exp (x ^ 99 * b ^ 2)`, with `x = D.x` and `b = D.b` the size
++/-- There is a natural number `0 < N ≤ exp (x ^ 76 * b * log b)`, with `x = D.x` and `b = D.b` the size
+ parameters of the data, such that for every twist `ϑ`, path datum `Ψ` on the last path, pair of
+ forms `y` fixed by the levels at the outer ends of the two halves and prime `p` prime to the norm
+ `ϑ.normQ` of the places of `ϑ`: if both forms, read as algebraic forms by `lastPathToAlgForm`, have
+ gauge at most `1` at every point, then `N * lastPathPeriod Ψ y` lies in `embValRing`, the ring of
+ `p`-integral complex numbers. -/
+ lemma exists_mul_lastPathPeriod_mem_embValRing : ∃ N ≠ (0 : ℕ),
+-    N ≤ exp (D.x ^ 99 * D.b ^ 2) ∧
++    N ≤ exp (D.x ^ 76 * D.b * D.logB) ∧
+     ∀ {ϑ : D.MFoldTwist} {n : ℕ} {Ψ : EdgeTuple ϑ → ℂ} {y : ∀ z : Bool, D.GridForm z 0 D.m}
+       {p : ℕ} [Fact p.Prime] [PadicPlace p],
+       IsPathDatum n (TwoGridPath.last D.m).edges Ψ → FixedByOuterLevels ϑ y →
+@@ -237,9 +237,9 @@ lemma exists_mul_lastPathPeriod_mem_embValRing : ∃ N ≠ (0 : ℕ),
+   let d : ℕ := D.liftDenominator
+   have hd_ne : d ≠ 0 := by simp [d, liftDenominator, NeZero.ne]
+   have h_log_d : log d ≤ 2 * Core.numInfPlaces D.E * (2 * D.n D.m * (2 * D.n D.m)) *
+-      (D.natB * log D.M) + D.natB * D.r ^ 4 * (D.natB * log D.M + log P.d) := by
++      (D.gridExponent * log D.M) + D.natB * D.r ^ 4 * (D.gridExponent * log D.M + log P.d) := by
+     simp [d, liftDenominator, log_mul, NeZero.ne]
+-  have h_log : log (M * (d ^ D.m * d ^ D.m) : ℕ) ≤ D.x ^ 99 * D.b ^ 2 :=
++  have h_log : log (M * (d ^ D.m * d ^ D.m) : ℕ) ≤ D.x ^ 76 * D.b * D.logB :=
+     calc _ = log M + (D.m * log d + D.m * log d) := by simp [log_mul, hM_ne, hd_ne]
+       _ ≤ _ := by
+         grw [hM_le, h_log_d]
+@@ -272,10 +272,10 @@ lemma exists_mul_lastPathPeriod_mem_embValRing : ∃ N ≠ (0 : ℕ),
+ /-! ### Sizes on the last path -/
+ 
+ /-- For the trivial twist, the class numbers of the levels along the last path are at most
+-`exp (x ^ 99 * b ^ 2)`. -/
++`exp (x ^ 71 * b * log b)`. -/
+ lemma card_stdClasses_lastPathLevel_le (z : Bool) {j : ℕ} (hj : j ≤ D.m) :
+-    Nat.card (StdClasses (lastPathLevel (1 : D.MFoldTwist) z j)) ≤ exp (D.x ^ 99 * D.b ^ 2) := by
+-  have h_level : principalLevel _ (1 * D.M ^ D.natB : ℕ) ≤ lastPathLevel (1 : D.MFoldTwist) z
++    Nat.card (StdClasses (lastPathLevel (1 : D.MFoldTwist) z j)) ≤ exp (D.x ^ 71 * D.b * D.logB) := by
++  have h_level : principalLevel _ (1 * D.M ^ D.gridExponent : ℕ) ≤ lastPathLevel (1 : D.MFoldTwist) z
+     j := by
+     unfold lastPathLevel
+     rw [← show (1 : D.MFoldTwist).normQ = 1 by simp [toAutChar_one_and_toTwist_one_and_Q_one]]
+@@ -287,14 +287,14 @@ lemma card_stdClasses_lastPathLevel_le (z : Bool) {j : ℕ} (hj : j ≤ D.m) :
+ the next space of the half `z` of the last path. Let `S` be a tuple of matrices on the edges. The
+ operator by which the datum `lastPathEdgeDatum S z j` of this edge carries a value `v` at the point
+ `g` to a value at `h` multiplies the norm `√(weylNormSq ·)` of the `σ`-conjugate of `v` by at most
+-`exp (x ^ 99 * b ^ 2)`, for each `σ` in `Aut(ℂ)`. -/
++`exp (x ^ 71 * b * log b)`, for each `σ` in `Aut(ℂ)`. -/
+ lemma sqrt_weylNormSq_lastPathKernel_le (σ : ℂ ≃+* ℂ) (S : EdgeTuple (1 : D.MFoldTwist)) (z : Bool)
+     {j : ℕ} (hj : j < D.m) (g : Gf D.E (D.LastPathIndex z j))
+     (h : Gf D.E (D.LastPathIndex z (j + 1))) (v : D.LastPathVector z j) :
+     √(weylNormSq
+         (σ ∘ (lastPathKernel 1 z j).jetMap
+           ((lastPathKernel 1 z j).ω (g, h) (lastPathEdgeDatum S z j)) v)) ≤
+-      exp (D.x ^ 99 * D.b ^ 2) * √(weylNormSq (σ ∘ v)) := by
++      exp (D.x ^ 71 * D.b * D.logB) * √(weylNormSq (σ ∘ v)) := by
+   have h_liftWeight := D.isLiftWeight_lastPathColumns z j
+   -- The datum is the indicator of one matrix, so the operator bound for jets applies with size `1`.
+   apply (P.sqrt_weylNormSq_schurJet_le_of_isVacuumCombination
+@@ -320,7 +320,7 @@ lemma sqrt_weylNormSq_lastPathKernel_le (σ : ℂ ≃+* ℂ) (S : EdgeTuple (1 :
+ /-- Conjugates of `Ξ = lastPathPeriod Ψ y` for the trivial twist. Let `Ψ` be a path datum on the
+ last path and `y` a pair of forms fixed by the levels at the outer ends of the two halves, whose
+ values as algebraic forms have `σ`-conjugates of squared norm at most `B false` and `B true`. Then
+-`‖σ Ξ‖` is at most `exp (x ^ 200 * b ^ 2) * √(B false) * √(B true)`, with `x = D.x` the length of
++`‖σ Ξ‖` is at most `exp (x ^ 75 * b * log b) * √(B false) * √(B true)`, with `x = D.x` the length of
+ the prime sum and `b = D.b` the weight at the `b`-places. -/
+ lemma norm_lastPathPeriod_le {Ψ : EdgeTuple (1 : D.MFoldTwist) → ℂ}
+     {y : ∀ z : Bool, D.GridForm z 0 D.m}
+@@ -328,11 +328,11 @@ lemma norm_lastPathPeriod_le {Ψ : EdgeTuple (1 : D.MFoldTwist) → ℂ}
+     (hy : D.FixedByOuterLevels 1 y) (σ : ℂ ≃+* ℂ) {B : Bool → ℝ}
+     (hB : ∀ (z : Bool) (g : Gf D.E (D.LastPathIndex z 0)),
+       weylNormSq (σ ∘ (D.lastPathToAlgForm z (y z)).val g) ≤ B z) :
+-    ‖σ (lastPathPeriod Ψ y)‖ ≤ exp (D.x ^ 200 * D.b ^ 2) * √(B false) * √(B true) := by
++    ‖σ (lastPathPeriod Ψ y)‖ ≤ exp (D.x ^ 75 * D.b * D.logB) * √(B false) * √(B true) := by
+   -- By `exists_lastPathPeriod_mem_smul_norm_le` the sum `lastPathPeriod Ψ y` consists of branching
+   -- pairings of vectors got from `y` by `m` lifts each. Each lift costs a factor `G` in norm and
+   -- each class number is at most `G`.
+-  let G : ℝ := exp (D.x ^ 99 * D.b ^ 2)
++  let G : ℝ := exp (D.x ^ 71 * D.b * D.logB)
+   -- After `j` lifts the norm is at most `G ^ j` times its bound at the start.
+   let IsSmall (z : Bool) (j : ℕ) (v : D.LastPathVector z j) : Prop :=
+     √(weylNormSq (σ ∘ v)) ≤ G ^ j * √(B z)
+@@ -371,7 +371,7 @@ lemma norm_lastPathPeriod_le {Ψ : EdgeTuple (1 : D.MFoldTwist) → ℂ}
+     grw [← h_prod true D.m (by simp), ← h_prod false (D.m + 1) le_rfl]
+     simp [hn, -Nat.card_eq_fintype_card]
+   have h_const : L * (G ^ D.m * G ^ (D.m + 1)) * (C * G ^ D.m * G ^ D.m) ≤
+-      exp (D.x ^ 200 * D.b ^ 2) := by
++      exp (D.x ^ 75 * D.b * D.logB) := by
+     grw [hL, ← le_exp_of_log_le]
+     simpa [C, log_mul, G, NeZero.ne, card_residueRing_twistModulus, prod_q_chosenPlace,
+       toAutChar_one_and_toTwist_one_and_Q_one] using
+@@ -381,7 +381,7 @@ lemma norm_lastPathPeriod_le {Ψ : EdgeTuple (1 : D.MFoldTwist) → ℂ}
+     _ ≤ n * R := by
+       simpa using norm_sum_le_of_le univ fun i _ ↦ (by simpa using ha i : ‖σ (a i)‖ ≤ R)
+     _ = n * (C * G ^ D.m * G ^ D.m) * √(B false) * √(B true) := by ring
+-    _ ≤ exp (D.x ^ 200 * D.b ^ 2) * √(B false) * √(B true) := by grw [hn_le, h_const]
++    _ ≤ exp (D.x ^ 75 * D.b * D.logB) * √(B false) * √(B true) := by grw [hn_le, h_const]
+ 
+ /-! ### Going back through the turns -/
+ 
+@@ -447,11 +447,11 @@ lemma isDualPairing_dualPairing : IsDualPairing D.columnsY (D.lastPathColumns fa
+ polynomial for the pairing by differentiation, a positive integer. -/
+ abbrev dualHook : ℤ := hookNumber (D.lastPathColumns false) (rankAt fun _ : D.Φ ↦ D.Y D.m)
+ 
+-/-- The product of the hook number of the dual weight, `exp (x ^ 99 * b ^ 2)` and
+-`exp (x ^ 200 * b ^ 2)` is at most `exp (x ^ 201 * b ^ 2)`. -/
++/-- The product of the hook number of the dual weight, `exp (x ^ 76 * b * log b)` and
++`exp (x ^ 75 * b * log b)` is at most `exp (x ^ 78 * b * log b)`. -/
+ lemma dualHook_mul_exp_le :
+-    D.dualHook * exp (D.x ^ 99 * D.b ^ 2) * exp (D.x ^ 200 * D.b ^ 2) ≤
+-      exp (D.x ^ 201 * D.b ^ 2) := by
++    D.dualHook * exp (D.x ^ 76 * D.b * D.logB) * exp (D.x ^ 75 * D.b * D.logB) ≤
++      exp (D.x ^ 78 * D.b * D.logB) := by
+   have h_hook : (D.dualHook : ℝ) ≤ (((D.natB * D.r ^ 4) ^ (D.natB * D.r ^ 4)) ^ 3 : ℕ) := by
+     exact_mod_cast hookNumber_le (boxes_lastPathColumns_le_natB_mul false zero_le)
+   grw [h_hook, ← le_exp_of_log_le]
+@@ -663,7 +663,7 @@ algebraic form `lastPathToAlgForm true φ` of `φ` has `p`-integral values at a
+ not divide `ϑ.normQ`, then `(c ϑ / c 1) • lowerChainAtLevel ϑ (s • r φ)` is in `integralForms`, the
+ forms with `p`-integral values. (b) For the trivial twist and `σ` in `Aut(ℂ)`, if the `σ`-conjugates
+ of the values of that algebraic form have squared norm `weylNormSq` at most `B`, then those of
+-`lowerChain 1 (s • r φ)` have squared norm at most `exp (2 * x ^ 201 * b ^ 2) * B`. -/
++`lowerChain 1 (s • r φ)` have squared norm at most `exp (2 * x ^ 78 * b * log b) * B`. -/
+ lemma exists_lowerChain_integral_and_weylNormSq_le : ∃ c : D.MFoldTwist → ℂˣ,
+     D.HasAbsUpToNormPower (fun ϑ : D.MFoldTwist ↦ c ϑ)
+       (∏ i ∈ range D.m, ∏ j ∈ range D.m, D.turnRatio i j) ∧
+@@ -678,7 +678,7 @@ lemma exists_lowerChain_integral_and_weylNormSq_le : ∃ c : D.MFoldTwist → 
+           weylNormSq (σ ∘ (D.lastPathToAlgForm true φ.val).val g) ≤ B) →
+         ∀ g : Gf D.E (D.Y D.m),
+           weylNormSq (σ ∘ (D.lowerChain .one (s • r φ)).val g) ≤
+-            exp (2 * D.x ^ 201 * D.b ^ 2) * B := by
++            exp (2 * (D.x ^ 78 * D.b * D.logB)) * B := by
+   obtain ⟨c, hc, Ψ, hΨ, β, r, hr_onto, h_value⟩ := D.exists_dualPairing_eq_mul_lastPathPeriod
+   obtain ⟨N, hN_ne, hN_le, h_int⟩ := D.exists_mul_lastPathPeriod_mem_embValRing
+   -- If `β = 0` all pairings vanish and `s = 1`, `ε = 0` will do; otherwise `s` turns `β` into the
+@@ -711,7 +711,7 @@ lemma exists_lowerChain_integral_and_weylNormSq_le : ∃ c : D.MFoldTwist → 
+         ⟨_, mul_mem hε_int (hΞ_int hx w), h_pair ϑ φ x _⟩
+   -- (b) The conjugates of the sum `Ξ` for delta forms are small.
+   have hΞ_le (v : D.DualVector) :
+-      ‖σ (Ξ 1 φ x v)‖ ≤ exp (D.x ^ 200 * D.b ^ 2) * √(weylNormSq (σ ∘ v)) * √B :=
++      ‖σ (Ξ 1 φ x v)‖ ≤ exp (D.x ^ 75 * D.b * D.logB) * √(weylNormSq (σ ∘ v)) * √B :=
+     D.norm_lastPathPeriod_le (hΨ 1) (fixedByOuterLevels_lastPathConjDelta 1 x v φ) σ
+       (B := fun z ↦ if z then B else weylNormSq (σ ∘ v))
+       (Bool.forall_bool.2 ⟨weylNormSq_lastPathConjDelta_le 1 x v σ, hB⟩)
+@@ -719,16 +719,16 @@ lemma exists_lowerChain_integral_and_weylNormSq_le : ∃ c : D.MFoldTwist → 
+   have h_hook : (0 : ℝ) ≤ D.dualHook := mod_cast hookNumber_pos.le
+   have h_pair_le (v : D.DualVector) :
+       ‖σ (v ⬝ᵥ D.dualPairing.map (↑) *ᵥ (D.lowerChain .one (s • r φ)).1 x)‖ ≤
+-        exp (D.x ^ 201 * D.b ^ 2) * √B * √(weylNormSq (σ ∘ v)) :=
++        exp (D.x ^ 78 * D.b * D.logB) * √B * √(weylNormSq (σ ∘ v)) :=
+     calc _ = ‖σ (D.dualHook * (ε * (N * Ξ 1 φ x v)))‖ := by
+           rw [← h_pair, div_self (c 1).ne_zero, one_smul]
+           rfl
+       _ = D.dualHook * ‖σ ε‖ * N * ‖σ (Ξ 1 φ x v)‖ := by
+           simp [abs_of_nonneg h_hook, mul_assoc]
+-      _ ≤ D.dualHook * 1 * exp (D.x ^ 99 * D.b ^ 2) *
+-          (exp (D.x ^ 200 * D.b ^ 2) * √(weylNormSq (σ ∘ v)) * √B) := by
++      _ ≤ D.dualHook * 1 * exp (D.x ^ 76 * D.b * D.logB) *
++          (exp (D.x ^ 75 * D.b * D.logB) * √(weylNormSq (σ ∘ v)) * √B) := by
+           grw [hε_le, hN_le, hΞ_le]
+-      _ = D.dualHook * exp (D.x ^ 99 * D.b ^ 2) * exp (D.x ^ 200 * D.b ^ 2) * √B *
++      _ = D.dualHook * exp (D.x ^ 76 * D.b * D.logB) * exp (D.x ^ 75 * D.b * D.logB) * √B *
+           √(weylNormSq (σ ∘ v)) := by ring
+       _ ≤ _ := by grw [D.dualHook_mul_exp_le]
+   refine (D.weylNormSq_le_of_dualPairing σ (by positivity) h_pair_le).trans_eq ?_
+@@ -738,15 +738,15 @@ lemma exists_lowerChain_integral_and_weylNormSq_le : ∃ c : D.MFoldTwist → 
+ /-- The space `gridLevelForms` of forms of level `J(𝔟)` on `Ỹ^m_0`, the space at the outer end of
+ the half `true` of the last path, is spanned by the forms `φ` whose algebraic forms
+ `lastPathToAlgForm true φ` are short: their values are integral at every prime and all conjugates of
+-the values have squared norm at most `exp (x ^ 99 * b ^ 2)`, with `x = D.x` the length of the prime
++the values have squared norm at most `exp (x ^ 71 * b * log b)`, with `x = D.x` the length of the prime
+ sum and `b = D.b` the weight at the `b`-places. -/
+ lemma span_isShort_eq_top_gridLevelForms : span ℂ {φ : D.gridLevelForms D.m |
+-    IsShort (exp (D.x ^ 99 * D.b ^ 2)) (D.lastPathToAlgForm true φ.val)} = ⊤ := by
++    IsShort (exp (D.x ^ 71 * D.b * D.logB)) (D.lastPathToAlgForm true φ.val)} = ⊤ := by
+   have h_card : card (D.LastPathIndex true 0) ≤ 2 * D.n D.m := card_lastPathIndex_le true zero_le
+   have h_alg : span ℂ {φ : levelSpace (algFormRep (D.lastPathColumns true)
+     (D.lastPathDetExp true 0))
+       (principalLevel (D.LastPathIndex true 0) D.gridLevelGen) |
+-        IsShort (exp (D.x ^ 99 * D.b ^ 2)) φ.1} = ⊤ := by
++        IsShort (exp (D.x ^ 71 * D.b * D.logB)) φ.1} = ⊤ := by
+     refine New.span_isShort_eq_top
+       (D.classAut_eq_bot_of_le_chosenLevel
+         (D.principalLevel_le_chosenLevel piM_dvd_gridLevelGen) h_card)
+@@ -768,7 +768,7 @@ fixed power of the norm `ϑ.normQ` of the places of `ϑ`, the product of the rat
+ that this space is spanned by the forms `y` with two properties: for all twists `ϑ`,
+ `(c ϑ / c 1) • lowerChainAtLevel ϑ y` has values integral at every prime not dividing `ϑ.normQ`, and
+ all conjugates of the values of `lowerChain 1 y`, the chain of lifts for the trivial twist, have
+-squared norm `weylNormSq` at most `exp (x ^ 202 * b ^ 2)`, with `x = D.x` the length of the prime
++squared norm `weylNormSq` at most `exp (x ^ 79 * b * log b)`, with `x = D.x` the length of the prime
+ sum and `b = D.b` the weight at the `b`-places. -/
+ lemma exists_span_short_lifts_eq_top : ∃ c : D.MFoldTwist → ℂˣ,
+     D.HasAbsUpToNormPower (fun ϑ : D.MFoldTwist ↦ c ϑ)
+@@ -777,7 +777,7 @@ lemma exists_span_short_lifts_eq_top : ∃ c : D.MFoldTwist → ℂˣ,
+       (∀ (ϑ : D.MFoldTwist) (l : ℕ) [Fact l.Prime] (place : PadicPlace l), l.Coprime ϑ.normQ →
+         (c ϑ / c 1 : ℂ) • D.lowerChainAtLevel ϑ y ∈ integralForms (l := l) place) ∧
+       ∀ (σ : ℂ ≃+* ℂ) (g : Gf D.E (D.Y D.m)),
+-        weylNormSq (σ ∘ (D.lowerChain .one y).val g) ≤ exp (D.x ^ 202 * D.b ^ 2)} = ⊤ := by
++        weylNormSq (σ ∘ (D.lowerChain .one y).val g) ≤ exp (D.x ^ 79 * D.b * D.logB)} = ⊤ := by
+   -- Short forms `φ` span and `r` is onto, so the forms `s • r φ` span.
+   obtain ⟨c, hc, r, s, hr_onto, hs_ne, h_int, h_small⟩ :=
+     D.exists_lowerChain_integral_and_weylNormSq_le
+@@ -786,9 +786,9 @@ lemma exists_span_short_lifts_eq_top : ∃ c : D.MFoldTwist → ℂˣ,
+   intro φ ⟨hφ_int, hφ_small⟩
+   refine (smul_mem_iff _ hs_ne).1 (subset_span
+     ⟨fun ϑ p _ place hp ↦ h_int ϑ p place φ hp (hφ_int p), fun σ g ↦ ?_⟩)
+-  calc _ ≤ exp (2 * D.x ^ 201 * D.b ^ 2) * exp (D.x ^ 99 * D.b ^ 2) :=
++  calc _ ≤ exp (2 * (D.x ^ 78 * D.b * D.logB)) * exp (D.x ^ 71 * D.b * D.logB) :=
+         h_small σ φ _ (hφ_small σ) g
+-    _ = exp (2 * D.x ^ 201 * D.b ^ 2 + D.x ^ 99 * D.b ^ 2) := by rw [exp_add]
++    _ = exp (2 * (D.x ^ 78 * D.b * D.logB) + D.x ^ 71 * D.b * D.logB) := by rw [exp_add]
+     _ ≤ _ := exp_le_exp.2 D.le_of_hasLogBound
+ 
+ end New.Data
+diff --git a/grh/src/New/Determinant/AuxiliaryForms/Turns.lean b/grh/src/New/Determinant/AuxiliaryForms/Turns.lean
+index 96e06bf..f78b02a 100644
+--- a/grh/src/New/Determinant/AuxiliaryForms/Turns.lean
++++ b/grh/src/New/Determinant/AuxiliaryForms/Turns.lean
+@@ -759,7 +759,7 @@ lemma exists_squareLaw_grid_hasAbsUpToNormPower (z : Bool) (ha : a < D.m) (hb :
+           (D.GridIndex z a (b + 1) ⊕ D.GridIndex z (a + 1) b) := by
+     simpa only [inv_inv] using gridChar_mul_gridChar_eq_rankTwist z ha hb ϑ hpq
+   have h_square : ∃ (C : ℝ) (κ : ℂ), ∀ ϑ : D.MFoldTwist, ∃ c ≠ (0 : ℂ),
+-      ‖c‖ ^ 2 = C * lValueProd (D.twistModulus ϑ D.natB).places
++      ‖c‖ ^ 2 = C * lValueProd (D.twistModulus ϑ D.gridExponent).places
+         (pair.character * ϑ.toAutChar ^ n.val)⁻¹ D.t ∧
+       ∀ (f : D.GridForm z a (b + 1)) (l : D.GridForm z (a + 1) b →ₗ[ℂ] ℂ),
+         SquareLaw ((gridModulus ϑ).charOfTamePart (pair.tamePart * ϑ.tamePart ^ n.val))⁻¹
+@@ -772,11 +772,11 @@ lemma exists_squareLaw_grid_hasAbsUpToNormPower (z : Bool) (ha : a < D.m) (hb :
+       (isEdgeFamily_grid_succ_left id ha hb) (isEdgeFamily_grid_succ_left id ha hb.le)
+       (isEdgeFamily_grid_succ_right id ha.le hb) (equivOfCardEq h_card) h_signs D.t h_rank h_few_neg
+       (card_gridIndex_square_le z ha hb)
+-      (pair.isTameFor_inv_mul_pow (isRamified_squarePair ha hb) D.natB n) h_chars
++      (pair.isTameFor_inv_mul_pow (isRamified_squarePair ha hb) D.gridExponent n) h_chars
+   choose C κ c hc_ne hc_norm h_law using h_square
+   refine ⟨κ, equivOfCardEq h_card, fun ϑ ↦ Units.mk0 (c ϑ) (hc_ne ϑ), ?_, fun ϑ f l ↦ ?_⟩
+   · simpa only [h_ratio, Units.val_mk0] using
+-      pair.hasAbsUpToNormPower_of_norm_sq_eq_lValueProd D.natB n hc_norm
++      pair.hasAbsUpToNormPower_of_norm_sq_eq_lValueProd D.gridExponent n hc_norm
+   · rw [edgeChar_columnEdge_mul_rowEdge z ha hb ϑ]
+     exact h_law ϑ f l
+ 
+diff --git a/grh/src/New/Determinant/Chain/TriangleLifts.lean b/grh/src/New/Determinant/Chain/TriangleLifts.lean
+index 12b017b..26da229 100644
+--- a/grh/src/New/Determinant/Chain/TriangleLifts.lean
++++ b/grh/src/New/Determinant/Chain/TriangleLifts.lean
+@@ -253,7 +253,7 @@ lemma triangleNegEquiv_succ_apply (y : D.TriangleForm z 0 0) :
+   rfl
+ 
+ /-- The level at the base corner of the triangle: the level `D.chosenLevel` on Y₀ if `z` is false;
+-if `z` is true, the principal level of `D.gridLevelGen`, the power `ϖ ^ D.natB` of the generator `ϖ`
++if `z` is true, the principal level of `D.gridLevelGen`, the power `ϖ ^ D.gridExponent` of the generator `ϖ`
+ of the product of the chosen places. -/
+ abbrev triangleBaseLevel : ∀ z : Bool, Subgroup (Gf D.E (D.GridIndex z 0 0))
+   | false => D.chosenLevel
+diff --git a/grh/src/New/Determinant/Twist/LongForms.lean b/grh/src/New/Determinant/Twist/LongForms.lean
+index bc47364..b47de19 100644
+--- a/grh/src/New/Determinant/Twist/LongForms.lean
++++ b/grh/src/New/Determinant/Twist/LongForms.lean
+@@ -39,15 +39,15 @@ variable {P : Parameters} {D : Data P}
+ variable (D) in
+ /-- A target form `y` is auxiliary for the scalars `γ ϑ`, one for each `m`-fold twist `ϑ`, if its
+ lifts `γ ϑ • D.Θ ϑ y` are integral at primes not dividing `ϑ.normQ` and every conjugate of its lift
+-`D.Θ 1 y` has squared norm at most `exp (2 x₁² b²)`. -/
++`D.Θ 1 y` has squared norm at most `exp (x⁸⁰ b log b)`. -/
+ structure IsAuxiliaryForm (γ : D.MFoldTwist → ℂ) (y : D.targetForms) : Prop where
+   /-- The form `γ ϑ • Θ_ϑ y` is integral at `ι : ℂ ≃ ℚ̄_l` whenever the norm `ϑ.normQ` of the
+   modulus of `ϑ` is prime to `l = ι.1`. -/
+   smul_lift_mem_integralForms (ι : PrimePadicIso) (ϑ : D.MFoldTwist)
+     (hϑ : Nat.Coprime ι.1 ϑ.normQ) : γ ϑ • D.Θ ϑ y ∈ integralForms ι.place
+   /-- The conjugate of `Θ₁ y` by each automorphism `σ` of `ℂ` has squared norm at most
+-  `exp (2 x₁² b²)`. -/
+-  normSqAt_lift_le (σ : ℂ ≃+* ℂ) : (D.Θ 1 y).normSqAt σ ≤ exp (2 * D.x₁ ^ 2 * D.b ^ 2)
++  `exp (x⁸⁰ b log b)`. -/
++  normSqAt_lift_le (σ : ℂ ≃+* ℂ) : (D.Θ 1 y).normSqAt σ ≤ exp (D.x ^ 80 * D.b * D.logB)
+ 
+ variable (D) in
+ /-- **Auxiliary forms.** There are an integer `e` and numbers `γ ϑ ≠ 0`, for the `m`-fold twists
+@@ -55,7 +55,7 @@ variable (D) in
+ the power `e / 2` times the numbers `D.turnRatio i j ϑ` for `0 ≤ i, j < m`, and the space
+ `D.targetForms` is spanned by the forms `y` that are auxiliary for `γ`: each lift `γ ϑ • D.Θ ϑ y` is
+ integral at the primes not dividing `ϑ.normQ`, and every conjugate of `D.Θ 1 y` has squared norm at
+-most `exp (2 x₁² b²)`, for the scales `x₁`, `b` of `D`. -/
++most `exp (x⁸⁰ b log b)`, for the scales `x`, `b` of `D`. -/
+ theorem exists_span_isAuxiliaryForm_eq_top :
+     ∃ (e : ℤ) (γ : D.MFoldTwist → ℂ),
+       (∀ ϑ : D.MFoldTwist, γ ϑ ≠ 0) ∧
+@@ -65,7 +65,7 @@ theorem exists_span_isAuxiliaryForm_eq_top :
+       span ℂ {y : D.targetForms | D.IsAuxiliaryForm γ y} = ⊤ := by
+   -- Apply `D.goodProjTranslate 1`, a multiple of the projection to the target, to the spanning
+   -- forms on `Y₀` with short lifts. The lifts stay integral, and the logarithms of their squared
+-  -- norms are at most `x ^ 99 + x ^ 202 b²`.
++  -- norms are at most `x ^ 99 + x ^ 79 b log b`.
+   obtain ⟨scalar, h_modulus, h_span⟩ := D.exists_span_short_lifts_eq_top
+   set F : D.MFoldTwist → ℝ := ∏ i ∈ Finset.range D.m, ∏ j ∈ Finset.range D.m, D.turnRatio i j
+   have hF (ϑ : D.MFoldTwist) :
+@@ -94,7 +94,7 @@ theorem exists_span_isAuxiliaryForm_eq_top :
+   rw [← h_span, ← span_image] at h_onto
+   refine eq_top_mono (span_mono ?_) h_onto
+   rintro _ ⟨ψ, ⟨h_int, h_short⟩, rfl⟩
+-  have h_exponent_le : D.x ^ 99 + D.x ^ 202 * D.b ^ 2 ≤ 2 * D.x₁ ^ 2 * D.b ^ 2 :=
++  have h_exponent_le : D.x ^ 99 + D.x ^ 79 * D.b * D.logB ≤ D.x ^ 80 * D.b * D.logB :=
+     D.le_of_hasLogBound
+   refine ⟨fun ι ϑ hϑ ↦ ?_, fun σ ↦ ?_⟩
+   · exact goodProjTranslate_mem_integralForms ι.place (h_int ϑ ι.1 ι.place hϑ) 1
+@@ -114,21 +114,22 @@ lemma HasSmallRatios.heightLe_inv_rpow_mul_prod_turnRatio {θ : PrimePadicIso 
+     (le_of_eq (by simp)) fun ι ↦ le_of_eq ?_
+   rw [prod_product]
+ 
+-/-- The cost of completing a family to a basis: if `n ≥ (1 - 4 / b²) d` and `d = n + n'`, where
+-`d = D.targetDim`, then `n' (2 x₁² b² + b) ≤ d b`. That is, `n'` forms, each costing `2 x₁² b² + b`,
+-cost at most `d b` in total. -/
++/-- A family missing at most the share `4 / b²` can be completed with total cost at most `d b`
++at the polynomial auxiliary level. -/
+ lemma mul_completion_cost_le {n n' : ℕ} (hn : (1 - 4 / D.b ^ 2) * D.targetDim ≤ n)
+     (h_card : D.targetDim = n + n') :
+-    n' * (2 * D.x₁ ^ 2 * D.b ^ 2 + D.b) ≤ D.targetDim * D.b := by
+-  -- There are at most `4 d / b²` forms, and the factor `b⁻²` cancels the `b²` in their cost.
++    n' * (D.x ^ 80 * D.b * D.logB + D.b) ≤ D.targetDim * D.b := by
+   have hb : 0 < D.b := HasLogBound.pos D
++  have h_logB : 0 < D.logB := HasLogBound.pos D
+   have h_dim : (D.targetDim : ℝ) = n + n' := mod_cast h_card
+   have h_few : (n' : ℝ) ≤ 4 / D.b ^ 2 * D.targetDim := by linarith
+-  have h_cost : 4 * (2 * D.x₁ ^ 2 + D.b⁻¹) ≤ D.b := D.le_of_hasLogBound
+-  calc n' * (2 * D.x₁ ^ 2 * D.b ^ 2 + D.b)
+-      ≤ 4 / D.b ^ 2 * D.targetDim * (2 * D.x₁ ^ 2 * D.b ^ 2 + D.b) := by gcongr
+-    _ = D.targetDim * (4 * (2 * D.x₁ ^ 2 + D.b⁻¹)) := by field
+-    _ ≤ D.targetDim * D.b := by gcongr
++  have h_cost : 4 * (D.x ^ 80 * D.logB + 1) ≤ D.b ^ 2 := D.le_of_hasLogBound
++  calc n' * (D.x ^ 80 * D.b * D.logB + D.b)
++      ≤ 4 / D.b ^ 2 * D.targetDim * (D.x ^ 80 * D.b * D.logB + D.b) := by gcongr
++    _ = D.targetDim * (4 * (D.x ^ 80 * D.logB + 1) / D.b) := by field
++    _ ≤ D.targetDim * D.b :=
++      mul_le_mul_of_nonneg_left ((div_le_iff₀ hb).2 (by simpa [pow_two] using h_cost))
++        (Nat.cast_nonneg _)
+ 
+ /-! ### The inverse ratio -/
+ 
+@@ -203,8 +204,57 @@ lemma heightLe_chainDeterminant_one_div {θ : PrimePadicIso → D.MFoldTwist} (h
+   refine ((h_scalar.pow D.targetDim).mul h_lifts).mono (le_of_eq (by ring)) fun ι ↦ le_of_eq ?_
+   rw [h_factor, Pi.mul_apply, Pi.pow_apply, Finset.prod_apply]
+ 
++variable (D) in
++/-- The polynomial auxiliary grid supplies spanning vectors and scalars on the same allowed
++twists that give the inverse chain determinant bound. The norm budget in `IsAuxiliaryForm`
++is `x ^ 80 * b * log b`. -/
++theorem exists_polynomial_grid_auxiliary_data :
++    ∃ (θ : PrimePadicIso → D.MFoldTwist) (γ : D.MFoldTwist → ℂ),
++      (∀ ι : PrimePadicIso, Nat.Coprime ι.prime (θ ι).normQ) ∧
++      (∀ ϑ : D.MFoldTwist, γ ϑ ≠ 0) ∧
++      γ 1 = 1 ∧
++      span ℂ {y : D.targetForms | D.IsAuxiliaryForm γ y} = ⊤ ∧
++      (HeightLe D.b fun ι : PrimePadicIso ↦ ((‖γ (θ ι)‖ : ℂ) ^ 2)⁻¹) ∧
++      HeightLe (D.targetDim * (D.b + D.f * D.a * D.logB ^ 4 - D.mainAmount))
++        fun ι : PrimePadicIso ↦ D.targetLattice.volume 1 / D.targetLattice.volume (θ ι) := by
++  obtain ⟨θ, hθ, h_single⟩ := D.exists_hasSmallRatios_heightLe_liftDeterminant_div
++  obtain ⟨e, γ, hγ_ne, hγ_one, hγ_norm, h_span⟩ := D.exists_span_isAuxiliaryForm_eq_top
++  refine ⟨θ, γ, hθ.coprime, hγ_ne, hγ_one, h_span, ?_, ?_⟩
++  · have h_cost : 2 * (D.m * D.m * (D.t * D.x₁)) ≤ D.b := D.le_of_hasLogBound
++    refine ((hθ.heightLe_inv_rpow_mul_prod_turnRatio e).pow 2).mono (mod_cast h_cost)
++      fun ι ↦ le_of_eq ?_
++    rw [hγ_norm, Pi.pow_apply, inv_pow]
++  · simp only [volume_targetLattice]
++    exact heightLe_chainDeterminant_one_div hθ h_single
++
+ /-! ### The lower bound -/
+ 
++/-- The determinant completion inequality at the polynomial auxiliary level, before bounding
++the number of auxiliary vectors. -/
++theorem polynomial_grid_completion {n : ℕ} {y : Fin n → D.targetForms} {δ c : ℝ}
++    (hy : LinearIndependent ℂ y) (hδ : D.targetLattice.IndexLe y δ)
++    (hc : D.targetLattice.CovolumeLe y c) :
++    D.targetDim * D.mainAmount ≤
++      c + 2 * δ + (D.targetDim - n : ℕ) * (D.x ^ 80 * D.b * D.logB + D.b) +
++        D.targetDim * (D.b + D.f * D.a * D.logB ^ 4) := by
++  obtain ⟨θ, γ, hθ, hγ_ne, -, h_span, h_scalar, h_volume⟩ :=
++    D.exists_polynomial_grid_auxiliary_data
++  obtain ⟨n', z, hz, h_indep, h_card⟩ := exists_extend_basis_of_span_eq_top hy h_span
++  have hz_aux (i : Fin n') : D.IsAuxiliaryForm γ (z i) := hz i
++  have hz_int (i : Fin n') (ι : PrimePadicIso) (ϑ : D.MFoldTwist)
++      (hϑ : Nat.Coprime ι.1 ϑ.normQ) : γ ϑ • D.Θ ϑ (z i) ∈ integralForms ι.place :=
++    (hz_aux i).smul_lift_mem_integralForms ι ϑ hϑ
++  have hz_short (i : Fin n') (σ : ℂ ≃+* ℂ) :
++      D.targetLattice.normSqAt (z i) σ ≤ exp (D.x ^ 80 * D.b * D.logB) :=
++    (normSqAt_targetLattice (z i) σ).trans_le ((hz_aux i).normSqAt_lift_le σ)
++  have h_nonneg : 0 ≤ c + 2 * δ + n' * (D.x ^ 80 * D.b * D.logB + D.b) +
++      D.targetDim * (D.b + D.f * D.a * D.logB ^ 4 - D.mainAmount) :=
++    TwistedLattice.covolume_add_index_nonneg injective_lift_targetLattice h_indep h_card hθ
++      hc hδ hγ_ne hz_int hz_short h_scalar h_volume
++  have h_missing : D.targetDim - n = n' := by omega
++  rw [h_missing]
++  linarith
++
+ /-- **Theorem C: integral forms are long.** Let `y_1, …, y_n` be independent target forms with
+ `n ≥ (1 - 4 / b²) d`. Suppose that `y` has index at most `δ`: there are `δ_l ≥ 0` with
+ `∑ δ_l log l ≤ δ` such that for each `ι` an `ι`-integral matrix, with determinant of valuation at
+@@ -215,33 +265,11 @@ theorem integral_forms_long {n : ℕ} {y : Fin n → D.targetForms} {δ c : ℝ}
+     (hy : LinearIndependent ℂ y) (hn : (1 - 4 / D.b ^ 2) * D.targetDim ≤ n)
+     (hδ : D.targetLattice.IndexLe y δ) (hc : D.targetLattice.CovolumeLe y c) :
+     D.targetDim * (D.mainAmount - 3 * (D.f * D.a * D.logB ^ 4)) ≤ c + 2 * δ := by
+-  -- Complete `y` to a basis by auxiliary forms `z` and take a twist for each prime.
+-  obtain ⟨θ, hθ, h_single⟩ := D.exists_hasSmallRatios_heightLe_liftDeterminant_div
+-  obtain ⟨e, γ, hγ_ne, -, hγ_norm, h_span⟩ := D.exists_span_isAuxiliaryForm_eq_top
+-  obtain ⟨n', z, hz, h_indep, h_card⟩ := exists_extend_basis_of_span_eq_top hy h_span
+-  have hz_aux (i : Fin n') : D.IsAuxiliaryForm γ (z i) := hz i
+-  have hz_int (i : Fin n') (ι : PrimePadicIso) (ϑ : D.MFoldTwist)
+-      (hϑ : Nat.Coprime ι.1 ϑ.normQ) : γ ϑ • D.Θ ϑ (z i) ∈ integralForms ι.place :=
+-    (hz_aux i).smul_lift_mem_integralForms ι ϑ hϑ
+-  have hz_short (i : Fin n') (σ : ℂ ≃+* ℂ) :
+-      D.targetLattice.normSqAt (z i) σ ≤ exp (2 * D.x₁ ^ 2 * D.b ^ 2) :=
+-    (normSqAt_targetLattice (z i) σ).trans_le ((hz_aux i).normSqAt_lift_le σ)
+-  -- `|γ| ^ (-2)` is a power of `Nm Q` times `2 m² t` inverse ratios of Hecke values.
+-  have h_scalar : HeightLe D.b fun ι : PrimePadicIso ↦ ((‖γ (θ ι)‖ : ℂ) ^ 2)⁻¹ := by
+-    have h_cost : 2 * (D.m * D.m * (D.t * D.x₁)) ≤ D.b := D.le_of_hasLogBound
+-    refine ((hθ.heightLe_inv_rpow_mul_prod_turnRatio e).pow 2).mono (mod_cast h_cost)
+-      fun ι ↦ le_of_eq ?_
+-    rw [hγ_norm, Pi.pow_apply, inv_pow]
+-  have h_volume : HeightLe (D.targetDim * (D.b + D.f * D.a * D.logB ^ 4 - D.mainAmount))
+-      fun ι : PrimePadicIso ↦ D.targetLattice.volume 1 / D.targetLattice.volume (θ ι) := by
+-    simp only [volume_targetLattice]
+-    exact heightLe_chainDeterminant_one_div hθ h_single
+-  have h_nonneg : 0 ≤ c + 2 * δ + n' * (2 * D.x₁ ^ 2 * D.b ^ 2 + D.b) +
+-      D.targetDim * (D.b + D.f * D.a * D.logB ^ 4 - D.mainAmount) :=
+-    TwistedLattice.covolume_add_index_nonneg injective_lift_targetLattice h_indep h_card hθ.coprime
+-      hc hδ hγ_ne hz_int hz_short h_scalar h_volume
+-  have h_completion : n' * (2 * D.x₁ ^ 2 * D.b ^ 2 + D.b) ≤ D.targetDim * D.b :=
+-    mul_completion_cost_le hn h_card
++  have hn_le : n ≤ D.targetDim := by
++    simpa using hy.fintype_card_le_finrank
++  have h_card : D.targetDim = n + (D.targetDim - n) := by omega
++  have h_nonneg := polynomial_grid_completion hy hδ hc
++  have h_completion := D.mul_completion_cost_le hn h_card
+   -- The two terms `d b` are absorbed in the error.
+   have h_b_le_error : D.targetDim * D.b ≤ D.targetDim * (D.f * D.a * D.logB ^ 4) :=
+     mul_le_mul_of_nonneg_left D.le_of_hasLogBound D.targetDim.cast_nonneg
+diff --git a/grh/src/New/Reduction/MainInequality.lean b/grh/src/New/Reduction/MainInequality.lean
+index 97f83ab..39426f1 100644
+--- a/grh/src/New/Reduction/MainInequality.lean
++++ b/grh/src/New/Reduction/MainInequality.lean
+@@ -79,22 +79,17 @@ namespace New
+ 
+ open Real Finset Data Module Submodule
+ 
+-/-- **Main inequality.** For the data `D` we have `m rem ≤ f a log⁵ b`.
+-
+-The parameters `P` are a multiple `q₀` of `18480` and a prime `d ≡ q₀/2 - 1 mod q₀`. The scales are
+-integers with `(log b) ^ 100 ≤ x`, `x ^ 10⁶ ≤ x₁`, `x₁ ^ 10⁶ ≤ b` and
+-`log log b ≥ 10¹² P.constantBound`. -/
+-theorem star_inequality {P : Parameters} (D : Data P) :
+-    D.m * D.totalRemainder ≤ D.f * D.a * D.logB ^ 5 := by
+-  -- Choose many independent images of short integral forms, bound their covolume and index from
+-  -- above, and compare with the lower bound `integral_forms_long`.
+-  obtain ⟨h_dim_pos, t, ht_card, h_fill⟩ : 0 < D.targetDim ∧ ∃ t : Finset D.chosenGL,
+-      #t * finrank ℂ D.ramifiedSourceForms ≤ 5 * D.targetDim * log (1 + 2 * D.b ^ 2) ∧
+-      (1 - 4 / D.b ^ 2) * D.targetDim ≤ finrank ℂ ↥(⨆ g ∈ t, (D.normalizedPoincare g).range) :=
+-    D.enough_forms
+-  let loss : ℝ := D.f * D.a * D.logB ^ 4
+-  let logNormSq : ℝ := D.mainAmount - D.m * D.totalRemainder + loss
+-  let indexPerDim : ℝ := 10 * log (1 + 2 * D.b ^ 2) * D.errorUnit
++variable {P : Parameters} in
++/-- Extract a basis of the span of a finite set of translates, using short integral source forms.
++The rank and index bounds are inherited from the chosen translates. -/
++theorem exists_short_family (D : Data P) {t : Finset D.chosenGL} {rankBound countBound : ℝ}
++    (ht_card : (#t * finrank ℂ D.ramifiedSourceForms : ℝ) ≤ D.targetDim * countBound)
++    (h_fill : rankBound ≤ finrank ℂ ↥(⨆ g ∈ t, (D.normalizedPoincare g).range)) :
++    ∃ (n : ℕ) (y : Fin n → D.targetForms), LinearIndependent ℂ y ∧ rankBound ≤ n ∧
++      D.targetLattice.CovolumeLe y
++        (n * (D.mainAmount - D.m * D.totalRemainder + D.f * D.a * D.logB ^ 4)) ∧
++      D.targetLattice.IndexLe y (D.targetDim * (2 * countBound * D.errorUnit)) := by
++  let logNormSq : ℝ := D.mainAmount - D.m * D.totalRemainder + D.f * D.a * D.logB ^ 4
+   let short : Set D.ramifiedSourceForms :=
+     {φ ∈ D.integralRamified | ∀ (g : D.chosenGL) (σ : ℂ ≃+* ℂ),
+       (D.Θ 1 (D.normalizedPoincare g φ)).normSqAt σ ≤ exp logNormSq}
+@@ -102,7 +97,7 @@ theorem star_inequality {P : Parameters} (D : Data P) :
+   -- The family: among the forms `D.normalizedPoincare g φ` with `g ∈ t` and `φ` short, a basis of
+   -- their span.
+   obtain ⟨n, y, h_indep, h_many, hy⟩ : ∃ (n : ℕ) (y : Fin n → D.targetForms),
+-      LinearIndependent ℂ y ∧ (1 - 4 / D.b ^ 2) * D.targetDim ≤ n ∧
++      LinearIndependent ℂ y ∧ rankBound ≤ n ∧
+       ∀ i : Fin n, ∃ g ∈ t, y i ∈ D.normalizedPoincare g '' short := by
+     let images : Set D.targetForms := ⋃ g ∈ t, D.normalizedPoincare g '' short
+     have span_eq : span ℂ images = ⨆ g ∈ t, (D.normalizedPoincare g).range := by
+@@ -110,7 +105,6 @@ theorem star_inequality {P : Parameters} (D : Data P) :
+     obtain ⟨y, hy_mem, -, h_indep⟩ := exists_fun_fin_finrank_span_eq ℂ images
+     refine ⟨finrank ℂ (span ℂ images), y, h_indep, by rwa [span_eq], fun i ↦ ?_⟩
+     simpa only [images, Set.mem_iUnion, exists_prop] using hy_mem i
+-  have hn_le : (n : ℝ) ≤ D.targetDim := by simpa using h_indep.fintype_card_le_finrank
+   -- Covolume: each form has squared length at most `exp logNormSq`.
+   have h_cov : D.targetLattice.CovolumeLe y (n * logNormSq) := by
+     refine TwistedLattice.covolumeLe_of_normSqAt_le fun i σ ↦ ?_
+@@ -118,20 +112,46 @@ theorem star_inequality {P : Parameters} (D : Data P) :
+     rw [normSqAt_targetLattice, ← hφ_eq]
+     exact hφ_short g σ
+   -- Index: each translate in `t` contributes `2 · errorUnit` per dimension of the source.
+-  have h_index : D.targetLattice.IndexLe y (D.targetDim * indexPerDim) := by
++  have h_index : D.targetLattice.IndexLe y (D.targetDim * (2 * countBound * D.errorUnit)) := by
+     have h_errorUnit_nonneg : 0 ≤ D.errorUnit := (HasLogBound.pos D).le
+     have hy_int (i : Fin n) : ∃ g ∈ t, y i ∈ D.normalizedPoincare g '' D.integralRamified := by
+       obtain ⟨g, hg, φ, ⟨hφ_int, -⟩, hφ_eq⟩ := hy i
+       exact ⟨g, hg, φ, hφ_int, hφ_eq⟩
+     refine (D.indexLe_normalizedPoincare t hy_int).mono ?_
+     calc #t * finrank ℂ D.ramifiedSourceForms * (2 * D.errorUnit)
+-        ≤ 5 * D.targetDim * log (1 + 2 * D.b ^ 2) * (2 * D.errorUnit) := by grw [ht_card]
+-      _ = D.targetDim * indexPerDim := by ring
++        ≤ (D.targetDim * countBound) * (2 * D.errorUnit) := by grw [ht_card]
++      _ = D.targetDim * (2 * countBound * D.errorUnit) := by ring
++  exact ⟨n, y, h_indep, h_many, h_cov, h_index⟩
++
++/-- **Main inequality.** For the data `D` we have `m rem ≤ f a log⁵ b`.
++
++The parameters `P` are a multiple `q₀` of `18480` and a prime `d ≡ q₀/2 - 1 mod q₀`. The scales are
++integers with `(log b) ^ 100 ≤ x`, `x ^ 10⁶ ≤ x₁`, `x₁ ^ 10⁶ ≤ b` and
++`log log b ≥ 10¹² P.constantBound`. -/
++theorem star_inequality {P : Parameters} (D : Data P) :
++    D.m * D.totalRemainder ≤ D.f * D.a * D.logB ^ 5 := by
++  -- Choose many independent images of short integral forms, bound their covolume and index from
++  -- above, and compare with the lower bound `integral_forms_long`.
++  obtain ⟨h_dim_pos, t, ht_card, h_fill⟩ : 0 < D.targetDim ∧ ∃ t : Finset D.chosenGL,
++      #t * finrank ℂ D.ramifiedSourceForms ≤ 5 * D.targetDim * log (1 + 2 * D.b ^ 2) ∧
++      (1 - 4 / D.b ^ 2) * D.targetDim ≤ finrank ℂ ↥(⨆ g ∈ t, (D.normalizedPoincare g).range) :=
++    D.enough_forms
++  let loss : ℝ := D.f * D.a * D.logB ^ 4
++  let logNormSq : ℝ := D.mainAmount - D.m * D.totalRemainder + loss
++  let indexPerDim : ℝ := 10 * log (1 + 2 * D.b ^ 2) * D.errorUnit
++  have ht_count : (#t * finrank ℂ D.ramifiedSourceForms : ℝ) ≤
++      D.targetDim * (5 * log (1 + 2 * D.b ^ 2)) := by
++    convert ht_card using 1 <;> ring
++  obtain ⟨n, y, h_indep, h_many, h_cov, h_index⟩ :=
++    exists_short_family D ht_count h_fill
++  have h_index' : D.targetLattice.IndexLe y (D.targetDim * indexPerDim) := by
++    convert h_index using 1 <;> dsimp [indexPerDim] <;> ring
++  have hn_le : (n : ℝ) ≤ D.targetDim := by simpa using h_indep.fintype_card_le_finrank
+   -- Comparison: as `mainAmount + loss ≥ 0` and `n ≤ targetDim`, the terms `targetDim · mainAmount`
+   -- cancel.
+   have h_long :
+       D.targetDim * (D.mainAmount - 3 * loss) ≤ n * logNormSq + 2 * (D.targetDim * indexPerDim) :=
+-    integral_forms_long h_indep h_many h_index h_cov
++    integral_forms_long h_indep h_many h_index' h_cov
+   have h_loss_pos : 0 < loss := HasLogBound.pos D
+   have h_main : n * (D.mainAmount + loss) ≤ D.targetDim * (D.mainAmount + loss) :=
+     mul_le_mul_of_nonneg_right hn_le (add_nonneg D.mainAmount_nonneg h_loss_pos.le)
+diff --git a/grh/src/New/Reduction/PolynomialGrid.lean b/grh/src/New/Reduction/PolynomialGrid.lean
+new file mode 100644
+index 0000000..d73f2cc
+--- /dev/null
++++ b/grh/src/New/Reduction/PolynomialGrid.lean
+@@ -0,0 +1,117 @@
++import New.Reduction.MainInequality
++
++/-!
++# Determinant inequality at polynomial auxiliary level
++
++At level π_M^(x^40), the completion budget allows the greedy selection to stop
++with a missing fraction x^(-75). This gives an explicit bound for the prime-sum
++remainder for every admissible datum of the patched construction.
++-/
++
++namespace New.Data
++
++open Real Finset Module Submodule
++
++variable {P : Parameters} (D : Data P)
++
++/-- A set of translates with missing fraction at most x^(-75) and with logarithmic
++cost in x. The established spreading estimate at error (8 b²)⁻¹ also holds at the
++larger error (32 x⁷⁵)⁻¹. -/
++theorem exists_polynomial_grid_translates :
++    ∃ t : Finset D.chosenGL,
++      (#t * finrank ℂ D.ramifiedSourceForms : ℝ) ≤
++        D.targetDim * (5 / 2 * (1 + log (2 * D.x ^ 75))) ∧
++      (1 - (D.x ^ 75)⁻¹) * D.targetDim ≤
++        finrank ℂ ↥(⨆ g ∈ t, (D.normalizedPoincare g).range) := by
++  have : Nontrivial D.SourceForm := D.sourceFormCoords.nontrivial
++  let ε : ℝ := (32 * D.x ^ 75)⁻¹
++  have hε_pos : 0 < ε := HasLogBound.pos D
++  have hε_lt : ε < 1 / 16 := D.lt_of_hasLogBound
++  have hε_ge : (8 * D.b ^ 2)⁻¹ ≤ ε := D.le_of_hasLogBound
++  have h_spread : IsSpread D.goodPoincare (3 / 2 * ε) := by
++    intro F α
++    obtain ⟨s, hs⟩ := D.isSpread_goodPoincare F
++    exact ⟨s, hs.trans (by gcongr)⟩
++  have h_share : 16 * ε = (2 * D.x ^ 75)⁻¹ := by
++    simp only [ε, mul_inv]
++    ring
++  obtain ⟨t, h_count, h_span⟩ :=
++    h_spread.exists_few_le_finrank_iSup_range D.targetDim_pos hε_pos hε_lt
++  rw [h_share, inv_inv] at h_count
++  have h_few : (#t * finrank ℂ D.SourceForm : ℝ) ≤
++      D.targetDim * (5 / 2 * (1 + log (2 * D.x ^ 75))) := by
++    rwa [mul_comm (D.targetDim : ℝ)]
++  refine ⟨t, by grw [D.ramifiedSourceForms.finrank_le, h_few], ?_⟩
++  have h_codim : (finrank ℂ D.SourceForm - finrank ℂ D.ramifiedSourceForms : ℝ) ≤
++      D.f / (D.N - 1) * finrank ℂ D.SourceForm := by linarith [D.le_finrank_ramifiedSourceForms]
++  have h_small : (D.b ^ 8)⁻¹ * (5 / 2 * (1 + log (2 * D.x ^ 75))) ≤
++      (2 * D.x ^ 75)⁻¹ := D.le_of_hasLogBound
++  have h_loss : #t * (finrank ℂ D.SourceForm - finrank ℂ D.ramifiedSourceForms : ℝ) ≤
++      (2 * D.x ^ 75)⁻¹ * D.targetDim :=
++    calc #t * (finrank ℂ D.SourceForm - finrank ℂ D.ramifiedSourceForms : ℝ)
++        ≤ #t * ((D.b ^ 8)⁻¹ * finrank ℂ D.SourceForm) := by grw [h_codim, D.f_div_N_sub_one_le]
++      _ ≤ (D.b ^ 8)⁻¹ * (D.targetDim * (5 / 2 * (1 + log (2 * D.x ^ 75)))) := by
++        grw [mul_left_comm, h_few]
++      _ = ((D.b ^ 8)⁻¹ * (5 / 2 * (1 + log (2 * D.x ^ 75)))) * D.targetDim := by ring
++      _ ≤ (2 * D.x ^ 75)⁻¹ * D.targetDim := by grw [h_small]
++  rw [iSup_congr fun s ↦ iSup_congr fun _ ↦ D.range_normalizedPoincare s]
++  calc (1 - (D.x ^ 75)⁻¹) * D.targetDim
++      = (1 - 16 * ε) * D.targetDim - (2 * D.x ^ 75)⁻¹ * D.targetDim := by
++        rw [h_share, mul_inv]
++        ring
++    _ ≤ (finrank ℂ ↥(⨆ g ∈ t, D.ramifiedSourceForms.map (D.goodPoincare g)) : ℝ) := by
++        linarith [finrank_biSup_range_le D.goodPoincare t D.ramifiedSourceForms, h_span, h_loss]
++
++/-- At polynomial auxiliary level, the explicit remainder bound has principal cost
++2 f a log⁴ b. The other terms are the index cost, the chain scalar, the cost of the
++missing directions, and the correction for the fraction of directions retained. -/
++theorem polynomial_grid_remainder_bound :
++    D.m * D.totalRemainder ≤
++      (2 * (D.f * D.a * D.logB ^ 4) +
++        10 * (1 + log (2 * D.x ^ 75)) * D.errorUnit + D.b +
++        (D.x ^ 75)⁻¹ * (D.x ^ 80 * D.b * D.logB + D.b)) / (1 - (D.x ^ 75)⁻¹) := by
++  let V : ℝ := D.f * D.a * D.logB ^ 4
++  let ρ : ℝ := (D.x ^ 75)⁻¹
++  let J : ℝ := 5 * (1 + log (2 * D.x ^ 75)) * D.errorUnit
++  let A : ℝ := D.x ^ 80 * D.b * D.logB + D.b
++  have hρ : 0 < 1 - ρ := sub_pos.2 (D.lt_of_hasLogBound : ρ < 1)
++  have hV : 0 ≤ V := (HasLogBound.pos D).le
++  have hA : 0 ≤ A := (HasLogBound.pos D).le
++  have hb : 0 ≤ D.b := (HasLogBound.pos D).le
++  obtain ⟨t, h_count, h_span⟩ := D.exists_polynomial_grid_translates
++  obtain ⟨n, y, hy, hrank, hc, hindex⟩ := exists_short_family D h_count h_span
++  have hJ : D.targetLattice.IndexLe y (D.targetDim * J) := by
++    convert hindex using 1
++    dsimp [J]
++    ring
++  have hn : n ≤ D.targetDim := by simpa using hy.fintype_card_le_finrank
++  have hn' : (n : ℝ) ≤ D.targetDim := by exact_mod_cast hn
++  have h_missing : ((D.targetDim - n : ℕ) : ℝ) ≤ D.targetDim * ρ := by
++    rw [Nat.cast_sub hn]
++    change (1 - ρ) * D.targetDim ≤ (n : ℝ) at hrank
++    linarith only [hrank]
++  have h_completion_cost := mul_le_mul_of_nonneg_right h_missing hA
++  have h_compare := polynomial_grid_completion hy hJ hc
++  have h_main := mul_le_mul_of_nonneg_right hn' (add_nonneg D.mainAmount_nonneg hV)
++  have h_sum : n * (D.m * D.totalRemainder) ≤ D.targetDim * (2 * V + 2 * J + D.b + ρ * A) := by
++    dsimp only [V, A] at h_main h_completion_cost ⊢
++    linarith only [h_compare, h_main, h_completion_cost]
++  have h_bound :
++      D.m * D.totalRemainder ≤ (2 * V + 2 * J + D.b + ρ * A) / (1 - ρ) := by
++    apply (le_div_iff₀ hρ).2
++    by_cases hY : 0 ≤ D.m * D.totalRemainder
++    · have h_scaled := (mul_le_mul_of_nonneg_right hrank hY).trans h_sum
++      refine le_of_mul_le_mul_left ?_ (Nat.cast_pos.2 D.targetDim_pos : (0 : ℝ) < D.targetDim)
++      convert h_scaled using 1
++      ring
++    · have hbig : 1 ≤ 2 * D.x ^ 75 := D.le_of_hasLogBound
++      have hlog := log_nonneg hbig
++      have hU : 0 ≤ D.errorUnit := (HasLogBound.pos D).le
++      have hJ_nonneg : 0 ≤ J := by dsimp [J]; positivity
++      have hρ_nonneg : 0 ≤ ρ := (HasLogBound.pos D).le
++      exact (mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge hY) hρ.le).trans (by positivity)
++  convert h_bound using 1
++  dsimp [V, J, ρ, A]
++  ring
++
++end New.Data

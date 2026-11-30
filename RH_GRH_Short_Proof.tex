@@ -1,0 +1,407 @@
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[margin=0.88in,top=0.82in,bottom=0.85in,headheight=14pt,headsep=12pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{mathpazo}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{booktabs,array,tabularx}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+
+\definecolor{accent}{RGB}{22,68,108}
+\usepackage[colorlinks=true,linkcolor=accent,citecolor=accent,urlcolor=accent,pdfencoding=auto]{hyperref}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape The Determinant Argument for Dirichlet GRH}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{hypothesis}[theorem]{Hypothesis}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+\setlist[enumerate]{itemsep=1.5pt,topsep=3pt}
+\setlist[itemize]{itemsep=1.5pt,topsep=3pt}
+\allowdisplaybreaks[2]
+
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\FF}{\mathbb{F}}
+\newcommand{\OO}{\mathcal{O}}
+\newcommand{\Tot}{\mathcal{T}}
+\newcommand{\pr}{\operatorname{pr}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\Res}{\operatorname*{Res}}
+\newcommand{\htf}{\operatorname{ht}}
+\newcommand{\HS}{\mathrm{HS}}
+\newcommand{\cl}{\mathrm{cl}}
+\newcommand{\aux}{\mathrm{aux}}
+\newcommand{\rd}{\mathrm{rd}}
+\newcommand{\GL}{\mathrm{GL}}
+
+\newcommand{\leanref}[2]{\href{https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/#1}{#2}}
+\newcommand{\adrref}[2]{\href{https://github.com/jimjamzola/RH-Alpoge-Reconstruction/blob/c062bca17a28940ea2d203b3c629f784158457ed/#1}{#2}}
+
+\title{\bfseries The Determinant Argument for\\Dirichlet GRH}
+\author{A short exposition of the Alp\"oge--Claude proof}
+\date{November 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We prove Dirichlet GRH and RH from three formally verified automorphic estimates of the
+pinned readable Lean development. Section~\ref{sec:analytic} develops the two-cutoff
+prime-sum identity, constructs admissible data at a fixed secondary cutoff, and gives the
+one-sided analytic deduction of GRH via Landau's theorem and a self-contained quadratic-twist
+zero-density estimate. Section~\ref{sec:engine} verifies the common normalizations of the
+three automorphic inputs and executes the determinant comparison via shifted geometric decay
+and a four-factor product-formula identity. At the established auxiliary level $\varpi_M^b$,
+the original moment estimates give a missing fraction at most $31/b^4$, a completion cost at
+most $d_T(62x_1^2/b^2+31/b^3)$, and $m\Tot_D\le 36V\le faL^5$. Expository intuition, toy
+models, and local sources appear in the companion primer, and the polynomial auxiliary level
+$\varpi_M^{x^{40}}$ is worked out in a separate companion note.
+\end{abstract}
+\tableofcontents
+
+\section{Analytic Reduction to the Main Inequality}\label{sec:analytic}
+%======================================================================
+
+\subsection{Smoothed prime sums and the two-cutoff identity}
+
+Call $(q_0, d)$ \emph{permissible} if $18480 \mid q_0$ and $d$ is a prime with $d \equiv q_0/2 - 1 \pmod{q_0}$ (so $16 \mid q_0$, $d \equiv 7 \pmod 8$, $\gcd(q_0, d) = 1$, and every prime $p \le 11$ splits in $K = \QQ(\sqrt{-d})$). Write $\chi_d(n) = (n/d)$. For $q \ge 1$ coprime to $d$, set
+\[
+  \lambda_{d,q}(n) = \mathbf{1}_{n \equiv 1 \bmod q}\, \Lambda(n)\bigl(1 - \chi_d(n)\bigr).
+\]
+For each Dirichlet character $\psi \bmod q$, set $D_\psi(s) = (s-1)L(s,\psi)$ if $\psi$ is principal and $D_\psi(s) = L(s,\psi)$ otherwise; each $D_\psi$ is entire and nonzero on $\Re s \ge 1$ (Hadamard--de la Vall\'ee Poussin), and every twist $\psi\chi_d$ is nonprincipal modulo $qd$. Define
+\begin{equation}\label{eq:Gdq}
+  G_{d,q}(s) = \frac{1}{\varphi(q)}\left[\sum_{\psi \bmod q}\left(\frac{D'_{\psi\chi_d}}{D_{\psi\chi_d}} - \frac{D'_\psi}{D_\psi}\right)\!(s) - 1\right],
+  \qquad c_{d,q} = G_{d,q}(1) \in \RR.
+\end{equation}
+For $\Re s > 1$, character orthogonality gives $\sum_{n \ge 1} \lambda_{d,q}(n) n^{-s} = G_{d,q}(s) + \frac{s}{\varphi(q)(s-1)}$. Define for $y \ge 1$:
+\begin{equation}\label{eq:Rdq}
+  R_{d,q}(y) = \sum_{1 \le n \le y} \lambda_{d,q}(n)\left(\frac{1}{n} - \frac{1}{y}\right) - \frac{\log y}{\varphi(q)} - c_{d,q}.
+\end{equation}
+With $v_z(n) = (a/n - a/z)_+$ ($1 \le z \le a$, $w_+ = \max(w,0)$), we have $\sum_{n \le a} \lambda_{d,q}(n) v_z(n) = a[R_{d,q}(z) + \frac{\log z}{\varphi(q)} + c_{d,q}]$.
+
+At cutoffs $1 \le x \le x_1 \le a = xb$, let $q_1$ be a multiple of $q_0$ with the same prime divisors, $E = K(\zeta_{q_1})$, and $\Phi = (\ZZ/q_1\ZZ)^\times$ ($f = |\Phi| = A\varphi(q_0)$, $\Phi_a = \{t \in \Phi : t \equiv 1 \bmod q_0\}$ of size $A$). Fix $\Phi_b \subseteq \{t \in \Phi : t \equiv -1 \bmod q_0\}$ of size $B$. Define $\kappa(\tau) = a/x = b$ for $\tau \in \Phi_b$ and $\kappa(\tau) = a/x_1$ for $\tau \notin \Phi_b$, and set $u(t) = t \bmod q_1$ if $\gcd(t,q_1) = 1$, else $u(t) = 1$. Put
+\begin{equation}\label{eq:TotD}
+  S(y,\tau) = \sum_{n \le a} \lambda_{d,1}(n)\bigl(y/n - \kappa(u(-n)\tau)\bigr)_+,
+  \enskip C_0 = a\!\left(\log a - \frac{1}{f}\sum_{\tau\in\Phi}\log\kappa(\tau) + c_{d,1}\right),
+  \enskip \Tot_D = \sum_{\tau \in \Phi_a}\bigl(S(a,\tau) - C_0\bigr).
+\end{equation}
+
+\begin{proposition}[Two-cutoff identity]\label{prop:two-cutoff}
+$\Tot_D = a\bigl\{B[R_{d,q_0}(x) - R_{d,q_0}(x_1)] + A R_{d,1}(x_1)\bigr\}$.
+\end{proposition}
+\begin{proof}
+For $n \equiv 1 \pmod{q_0}$, $\gcd(-n,q_1) = 1$, so $\tau \mapsto u(-n)\tau$ maps $\Phi_a$ bijectively onto the fibre $-1 \bmod q_0$, hitting $\Phi_b$ exactly $B$ times. For $n \not\equiv 1 \pmod{q_0}$, either $\gcd(n,q_1) = 1$ (so $u(-n)\tau \equiv -n \not\equiv -1 \pmod{q_0}$) or $\gcd(n,q_1) > 1$ (so $u(-n)\tau = \tau \equiv 1 \not\equiv -1 \pmod{q_0}$ as $q_0 > 2$), whence $u(-n)\Phi_a \cap \Phi_b = \emptyset$. Summing $S(a,\tau)$ over $\tau \in \Phi_a$ yields $\sum_{n \le a}[A\lambda_{d,1}(n)v_{x_1}(n) + B\lambda_{d,q_0}(n)(v_x(n)-v_{x_1}(n))]$. Expanding via \eqref{eq:Rdq}, the $c_{d,q_0}$ terms cancel, while $f^{-1}\sum_\Phi\log\kappa = \log a - \log x_1 - \frac{B}{f}\log(x/x_1)$ matches the remaining main term $A C_0$ identically.
+\end{proof}
+
+\subsection{Lipschitz variation, PNT decay, and the Laplace transform}
+
+\begin{proposition}[Integral representation, decay, and Laplace transform]\label{prop:transform}
+Fix an odd prime $d$ and $Q \ge 1$ with $\gcd(Q,d) = 1$, and write $\mathcal E(v) = R_{d,Q}(e^v)$.
+\begin{enumerate}
+  \item For all real $1 \le u \le v$, $|R_{d,Q}(v) - R_{d,Q}(u)| \le \frac{2\log(2v)}{u}(v - u)$ (in particular, $|R_{d,Q}(y) - R_{d,Q}(\lfloor y\rfloor)| \le \frac{4\log(2y)}{y}$ for $y \ge 2$). By the classical Prime Number Theorem in arithmetic progressions~\cite[Cor.~11.19]{mv}, $|R_{d,Q}(y)| \ll_{d,Q} e^{-c\sqrt{\log y}}$ ($c = c(d,Q) > 0$).
+  \item For $\Re s > 1$, $F(s) = \int_0^\infty \mathcal E(v) e^{(1-s)v}\,dv = \frac{G_{d,Q}(s)/s - c_{d,Q}}{s-1}$ continues meromorphically to $\CC$, is holomorphic on $\Re s \ge 1$, has at most simple poles in $\Re s > 0$, and at $z \ne 1$ ($\Re z > 0$),
+  \begin{equation}\label{eq:F-res}
+    \Res_{s=z} F(s) = \frac{n_Q(z) - n_{Q,d}(z)}{\varphi(Q)\, z(1-z)},
+    \qquad n_Q(z) = \sum_{\psi\bmod Q}\ord_z D_\psi,\quad n_{Q,d}(z) = \sum_{\psi\bmod Q}\ord_z D_{\psi\chi_d}.
+  \end{equation}
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Write $A(t) = \sum_{n\le t}\lambda_{d,Q}(n)$ and $E(t) = A(t) - t/\varphi(Q)$. Using $\frac{1}{n} - \frac{1}{y} = \int_n^y t^{-2}\,dt$ in \eqref{eq:Rdq} gives the algebraic identity
+\begin{equation}\label{eq:R-int}
+  R_{d,Q}(y) = \int_1^y E(t)t^{-2}\,dt - c_{d,Q}.
+\end{equation}
+(1) Since $0 \le A(t) \le 2\sum_{n\le t}\Lambda(n) \le 2t\log t$ and $0 \le t/\varphi(Q) \le t$, we have $|E(t)| \le \max(2t\log t, t) \le 2t\log(2t)$ for all $t \ge 1$. Subtracting \eqref{eq:R-int} at $u$ and $v$ gives
+\[
+  \bigl|R_{d,Q}(v) - R_{d,Q}(u)\bigr| = \left|\int_u^v E(t)t^{-2}\,dt\right| \le \int_u^v \frac{2\log(2t)}{t}\,dt \le \frac{2\log(2v)}{u}(v - u).
+\]
+For $y \ge 2$ and $u = \lfloor y\rfloor \ge y/2$, $y - u < 1$ gives $\frac{4\log(2y)}{y}$. By the PNT in progressions, $E(t) \ll_{d,Q} t e^{-c_0\sqrt{\log t}}$. Partial summation in the Dirichlet series yields $G_{d,Q}(s) = s\int_1^\infty E(t)t^{-s-1}\,dt$ for $\Re s > 1$, so letting $s \downarrow 1$ gives $c_{d,Q} = \int_1^\infty E(t)t^{-2}\,dt$. Thus $R_{d,Q}(y) = -\int_y^\infty E(t)t^{-2}\,dt \ll_{d,Q} e^{-c\sqrt{\log y}}$ for any $0 < c < c_0$.
+
+(2) Substituting $y = e^v$ and applying Fubini's theorem to $R_{d,Q}(y) = -\int_y^\infty E(t)t^{-2}\,dt$ for $\Re s > 1$ gives
+\[
+\begin{aligned}
+  F(s) &= \int_1^\infty R_{d,Q}(y) y^{-s}\,dy
+        = -\int_1^\infty E(t) t^{-2}\!\left(\int_1^t y^{-s}\,dy\right)\!dt \\
+       &= \frac{1}{s-1}\int_1^\infty E(t)\bigl(t^{-s-1} - t^{-2}\bigr)\,dt
+        = \frac{G_{d,Q}(s)/s - c_{d,Q}}{s-1}.
+\end{aligned}
+\]
+Since $G_{d,Q}(1) = c_{d,Q}$ and $D_\psi \ne 0$ on $\Re s \ge 1$, $F$ is holomorphic on $\Re s \ge 1$. Dividing $\Res_{s=z} G_{d,Q} = (n_{Q,d}(z)-n_Q(z))/\varphi(Q)$ by $z(z-1) = -z(1-z)$ yields \eqref{eq:F-res}.
+\end{proof}
+
+\subsection{Admissible parameters and level primes}
+
+\begin{theorem}[Admissible data at the fixed cutoff]\label{thm:data-exist}
+Fix a permissible $(q_0,d)$ and $0 < \epsilon_0 < 1/100$. For every sufficiently large integer $x$, write $W = x^{\epsilon_0/6}$, set $x_1 = \lfloor e^W\rfloor$, let $m = 2^u \in [\sqrt{x}, 2\sqrt{x})$ and let $r \in [x^5, 3x^5)$ be a power of $3$, and put
+\[
+  k = r + 1 - m,\quad s = 22u,\quad o = 2^s = m^{22},\quad \ell_0 = 3^{\lfloor\log_3 s\rfloor+4},\quad A = 3\ell_0 o,\quad q_1 = q_0 A,\quad q_2 = (q_0 d)^{s+6}.
+\]
+Let $b$ be the least multiple of $q_1 x_1$ strictly exceeding $e^{W^6}$, and set $a = xb$ and $L = \log b \in (x^{\epsilon_0}, x^{\epsilon_0} + 1)$. Then:
+\begin{enumerate}
+  \item There exists $\Phi_b \subseteq \{t \in (\ZZ/q_1\ZZ)^\times : t \equiv -1 \bmod q_0\}$ with $B = |\Phi_b| \ge A/W^6 \ge A/L$ such that for every prime $p \le 5kr$ and $0 < i < j < \ell_0$, no $\sigma,\tau,\rho \in \Phi_b$ satisfy $\tau/\sigma \equiv \pm p^i$ and $\rho/\sigma \equiv \pm p^j$ modulo the prime-to-$p$ part of $q_1$.
+  \item There exist distinct primes $p_0, p_1 \in [b^{10}, b^{11}]$ and a prime $N$ with $\log N \in [V_*, V_* + W]$ (hence in $[V_*, V_* + \sqrt{L}]$ since $W = x^{\epsilon_0/6} \le \sqrt{L}$), all congruent to $1 \bmod q_2^2$, such that $M = p_0 p_1 = \alpha\bar\alpha$ ($\alpha \in \OO_K$) and $N = \beta\bar\beta$ ($\beta \in \OO_E$), where $V_* = m\log\bar\kappa + (m-1)\log(M\,\rd_E/(2\pi)) - \frac{15}{2}L$, $\log\bar\kappa = f^{-1}\sum_\tau \log\kappa(\tau)$, and $\rd_E = |\mathrm{disc}(E)|^{1/(2f)}$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Since $q_1 x_1 \le q_1 e^W \ll e^{W^6}$, we have $e^{W^6} < b < 2 e^{W^6}$, so $x^{\epsilon_0} = W^6 < L < x^{\epsilon_0} + 1$.
+
+(1) Set $n = \lceil 23/\epsilon_0\rceil$ and $H = \lfloor o^{1/n}/(2\ell_0)\rfloor$. Since $o = m^{22} \in [x^{11}, 2^{22}x^{11})$ and $\ell_0 \le 81s = O(\log x)$, we have $(2\ell_0 H)^n \le o$ identically, and eventually $H \ge 1$ with $o^{1/n}/(2\ell_0) < H + 1 \le 2H$, giving $o < (4\ell_0)^n H^n$ and $H^2 \le o^{2/n} < 2^{44/n}x^{22/n} \le 2^{44/n}x^{\frac{22}{23}\epsilon_0}$.
+
+Map digit vectors $\mathbf{w} \in \{0, \dots, H-1\}^n$ to $[0, o)$ in base $2\ell_0 H$: $e(\mathbf{w}) = \sum_{t=0}^{n-1} w_t (2\ell_0 H)^t$. The squared Euclidean norm $\|\mathbf{w}\|^2$ takes at most $n H^2$ values, so by pigeonhole some sphere yields a subset $E_0 \subset [0,o)$ with $|E_0| \ge H^n/(n H^2)$~\cite{behrend}. If $(c+c')e_2 \equiv c e_1 + c' e_3 \pmod o$ with $e_1,e_2,e_3 \in E_0$ and integers $c, c' > 0$, $c+c' \le 2\ell_0$, then every digit on both sides is $< 2\ell_0 H$ (no carries) and both sides are $< (2\ell_0 H)^n \le o$. Hence equality holds digit-by-digit: $\mathbf{w}_2 = \frac{c}{c+c'}\mathbf{w}_1 + \frac{c'}{c+c'}\mathbf{w}_3$ is a strict convex combination of two points on the same sphere, forcing $\mathbf{w}_1 = \mathbf{w}_2 = \mathbf{w}_3$ and $e_1 = e_2 = e_3$.
+
+Set $g = 1 + 3\ell_0 q_0$ and $\Phi_b = \{-g^e \bmod q_1 : e \in E_0\}$. Writing $v_0 = v_2(q_0) \ge 4$, successive squaring gives $v_2(g^{2^i}-1) = v_0 + i$, so $g$ has order $2^s = o$ modulo $2^{s+v_0} \mid q_1$. Thus the elements of $\Phi_b$ are distinct, lie in the fibre $-1 \bmod q_0$, and satisfy, for sufficiently large $x$ (since $3\ell_0 n(4\ell_0)^n = O_{\epsilon_0}((\log x)^{n+1}) = o_{\epsilon_0}(x^{\epsilon_0/23})$),
+\[
+  A = 3\ell_0 o < 3\ell_0(4\ell_0)^n H^n \le B\cdot 3\ell_0 n(4\ell_0)^n o^{2/n} \le B x^{\epsilon_0} = B W^6 < B L.
+\]
+Suppose $\tau/\sigma \equiv \pm p^i$ and $\rho/\sigma \equiv \pm p^j$ ($0 < i < j < \ell_0$) for $\sigma,\tau,\rho \in \Phi_b$ with exponents $e_1,e_2,e_3 \in E_0$. If $p$ is odd, squaring kills signs and taking $j$-th and $i$-th powers modulo $2^{s+v_0}$ gives $2je_2 \equiv 2(j-i)e_1 + 2ie_3 \pmod o$. Because $2j < 2\ell_0$, the sphere property forces $e_1 = e_2 = e_3$, so $p^{2i} \equiv 1 \pmod{2^{s+1}}$. By lifting-the-exponent, $v_2(p^{2i}-1) = v_2(p-1) + v_2(p+1) + v_2(i)$; since one of $p\pm 1$ is $2 \bmod 4$, this forces $2^{s+1} \le 2i(p+1)$, hence $2^s \le i(p+1) < \ell_0(5kr+1) < o$, a contradiction. If $p = 2$, every element of $\Phi_b$ is $-1 \bmod 3\ell_0$, so $\tau/\sigma \equiv \pm 2^i$ gives $4^i \equiv 1 \pmod{3\ell_0}$; since $4 = 1+3$ has order $\ell_0 \bmod 3\ell_0$, this contradicts $0 < i < \ell_0$.
+
+(2) Choose a fixed $C \ge 1$ (depending on $q_0, d, \epsilon_0$) large enough that $q_2^2 \le W^C$ and $24mL \le W^C$ eventually. By the Siegel--Walfisz theorem in $\psi$-form~\cite[Cor.~11.19]{mv} (of which the fixed-modulus PNT in progressions used in Propositions~\ref{prop:transform} and~\ref{prop:good-twist} is the $Q = O(1)$ special case), for any modulus $Q \le W^C$ and $U \in [W, W^C]$ (so $Q \le U^C = (\log e^U)^C$),
+\[
+  \psi(e^{U+W}; Q, 1) - \psi(e^U; Q, 1)
+  = \frac{e^{U+W} - e^U}{\varphi(Q)} + O_C\!\left(e^{U+W} e^{-c_C\sqrt{U+W}}\right).
+\]
+For $W \ge \log 2$, the main term is at least $\frac{1}{2}e^{U+W}/\varphi(Q) \ge \frac{1}{2}e^{U+W}W^{-C}$, which uniformly beats both the error term $O_C(e^{U+W}e^{-c_C\sqrt{W}})$ and the contribution of all proper prime powers $p^k \le e^{U+W}$ ($k \ge 2$), bounded by $2e^{(U+W)/2}(U+W)^2$. Thus every half-open interval $(e^U, e^{U+W}]$ contains a prime $p \equiv 1 \pmod Q$ once $W$ is large. Let $h_K$ be the class number of $K$. Placing $h_K + 1$ disjoint half-open logarithmic windows $(10L + (j-1)W,\, 10L + jW] \subset [10L, 11L]$ ($1 \le j \le h_K+1$) gives $h_K+1$ distinct primes $\equiv 1 \pmod{q_2^2}$ in $[b^{10}, b^{11}]$. All split in $K$ (as $4d \mid q_2$), so picking a prime ideal above each, two lie in the same ideal class; multiplying one by the conjugate of the other gives a principal ideal $(\alpha)$ with $\alpha\bar\alpha = M = p_0 p_1$. Finally, $\kappa(\tau) \in [b^{1/2}, b]$ and $1 \le \rd_E \le q_1 d \le b$ imply $\frac{1}{2}mL \le V_* \le 24mL$, so one more Siegel--Walfisz call at $U = V_*$ produces a prime $N \equiv 1 \pmod{q_2^2}$ with $\log N \in (V_*, V_* + W]$. Since $N \equiv 1 \pmod 4$ is a sum of two squares and $i \in \QQ(\zeta_{q_1}) \subset E$, we have $N = \beta\bar\beta$ with $\beta \in \OO_E$.
+\end{proof}
+
+\begin{proposition}[Identification with the upstream datum]\label{prop:identification}
+Every tuple constructed by Theorem~\ref{thm:data-exist}, for sufficiently large $x$, gives a
+\leanref{src/New/Reduction/Data/AdmissibleData.lean\#L77}{\texttt{New.Data}} for the same permissible pair,
+and its \texttt{totalRemainder} equals $\Tot_D$.
+\end{proposition}
+\begin{proof}
+The congruence for $d$ is equivalent to $q_0\mid 2(d+1)$ and $q_0\nmid d+1$. Since $d\nmid q_1$, $\QQ(\zeta_{q_1})$ is unramified at $d$ while $K$ is ramified, so $K\cap\QQ(\zeta_{q_1})=\QQ$ and the embeddings of $E$ over a fixed embedding of $K$ give the $f$ infinite places. The prime divisors of $q_1$ and $q_0$ agree, $s = 22\log_2 m \le 32\log x$, and $\ell_0$ is the least power of $3$ strictly above $27s$, so $q_1,q_2,k$ match upstream.
+
+With $W = x^{\epsilon_0/6}$, we have $W - \log 2 \le \log x_1 \le W$ and $W^6 < L < W^6 + 1$. For sufficiently large $x$ (using $100\epsilon_0 < 1$),
+\[
+  10^6\log x \le \log x_1,\qquad
+  10^6\log x_1 \le L,\qquad
+  (\log x_1)^6 \le L,\qquad L^{100} \le x,
+\]
+and $10^{12}P.\texttt{constantBound} \le \log L$ for the fixed upstream parameters $P$. All remaining fields are supplied by Theorem~\ref{thm:data-exist}: $BL \ge A$, sparsity for primes up to $5kr$, integer weights $\kappa(\tau)$ by $q_1 x_1 \mid b$, and $\log N \in [V_*, V_* + \sqrt{L}]$. The upstream Dirichlet-series normalization removes the principal pole and subtracts $s/(\varphi(q)(s-1))$ in $\Re s > 1$, matching \eqref{eq:Gdq}, and \texttt{placeOfInt} is $u$, so its remainder equals $\Tot_D$.
+\end{proof}
+
+\subsection{The one-sided Landau criterion and zero-free twist box}
+
+\begin{lemma}[One-sided Landau criterion~\cite{landau}]\label{lem:landau}
+Let $E\colon [0,\infty) \to \RR$ be measurable and bounded ($|E(v)| \le C$), and suppose $F(s) = \int_0^\infty E(v)e^{(1-s)v}\,dv$ ($\Re s > 1$) continues meromorphically to $\Re s > 0$ with at most simple poles there. Fix $\beta \in (0, 1)$. If $E(v) \le e^{(\beta-1)v}$ for all sufficiently large $v$, and $\Re\Res_{s=u} F(s) \ge 0$ for every real $u > \beta$, then $F$ is holomorphic on $\Re s > \beta$.
+\end{lemma}
+\begin{proof}
+By the eventual upper bound and $|E(v)| \le C$ on the remaining compact interval $[0, v_0]$, taking $K = \max(1, Ce^{(1-\beta)v_0})$ gives $E(v)e^v \le K e^{\beta v}$ for all $v \ge 0$. Define the nonnegative measure $d\mu(v) = (K e^{\beta v} - E(v)e^v)\,dv$ on $[0,\infty)$. Since $\beta < 1$, its Laplace transform $P(s) = \int_0^\infty e^{-sv}\,d\mu(v)$ converges absolutely for $\Re s > 1$, where $P(s) = \frac{K}{s-\beta} - F(s)$.
+
+Let $\alpha \in [-\infty, 1]$ be the abscissa of convergence of $P(s)$ (so $P(s) = \frac{K}{s-\beta} - F(s)$ is holomorphic on $\Re s > \max(\alpha, 0)$ by analytic continuation), and suppose $\alpha > \beta$. Since $P(u) \ge 0$ for real $u > \alpha$, the simple-pole residue satisfies $\Res_{s=\alpha} P(s) = \lim_{u \downarrow \alpha} (u-\alpha)P(u) \in \RR_{\ge 0}$. Yet $\Re\Res_{s=\alpha} P(s) = -\Re\Res_{s=\alpha} F(s) \le 0$, so $\Res_{s=\alpha} P(s) = 0$ and $P$ is holomorphic at $\alpha$. Pick $r > 0$ so that $P$ is holomorphic on $|s-\alpha| < 3r$, and set $u = \alpha + r/2$. At $u$, $(-1)^k P^{(k)}(u) = \int_0^\infty v^k e^{-uv}\,d\mu(v) \ge 0$. Because the Taylor disc around $u$ reaches $u - r = \alpha - r/2 < \alpha$, monotone convergence gives
+\[
+  \infty > \sum_{k=0}^\infty \frac{r^k}{k!}(-1)^k P^{(k)}(u) = \int_0^\infty \sum_{k=0}^\infty \frac{(rv)^k}{k!} e^{-uv}\,d\mu(v) = \int_0^\infty e^{-(u-r)v}\,d\mu(v),
+\]
+contradicting the definition of $\alpha$. Thus $\alpha \le \beta$, so $P$---and hence $F(s) = K/(s-\beta) - P(s)$---is holomorphic on $\Re s > \beta$.
+\end{proof}
+
+To apply Lemma~\ref{lem:landau} to a putative zero $\rho$ of $L(s,\chi)$ with $\Re\rho > 1/2$, we choose the twist prime $d$ \emph{after} fixing $\rho$ so that $n_{Q,d}(\rho) = 0$ and $n_{Q,d}(u) = 0$ for real $u \in (\beta, 1)$.
+
+\begin{proposition}[Zero-free box for a quadratic twist]\label{prop:good-twist}
+Let $8 \mid Q$ and let $a_0 \bmod Q$ be a unit class with $a_0 \equiv 7 \pmod 8$. For any $H \ge 0$ and $1/2 < \beta < 1$, there exist infinitely many primes $d \equiv a_0 \pmod Q$ such that
+\[
+  L(s, \xi\chi_d) \ne 0 \qquad \text{for all } \xi \bmod Q,\ \Re s \ge \beta,\ |\Im s| \le H.
+\]
+\end{proposition}
+\begin{proof}
+Set $\delta = (\beta - 1/2)/9 > 0$. For parity $j \in \{0,1\}$ and any sequence $|c(n)| \le 1$, set $w_j(y) = y^j e^{-\pi y^2}$, $G_j(s) = \frac{1}{2}\pi^{-(s+j)/2}\Gamma((s+j)/2)$, $\theta_{j,c}(u) = u^{1/2}\sum_{n\ge 1} c(n) w_j(nu)$, and
+\[
+  J_j(c,T) = \int_{1/T}^\infty \bigl(|\theta_{j,c}(u)| + |\theta_{j,\mu c}(u)|\bigr)\frac{du}{u}.
+\]
+For a primitive nonprincipal character $\chi$ of conductor $q$ and parity $j$, write $J(\chi,T) = J_j(\chi,T)$ and, for $T \ge \sqrt{q}$, set $M_T(s) = \int_{1/T}^\infty \theta_{j,\mu\chi}(u)\,u^{s-1/2}\,\frac{du}{u}$.
+
+\emph{Step 1: Zero detection via Hadamard's three-lines theorem.}
+Direct Mellin integration gives $\int_0^\infty \theta_{j,\chi}(u) u^{s-1/2}\,\frac{du}{u} = G_j(s)L(s,\chi)$ for $\Re s > 1$, and Poisson summation gives $|\theta_{j,\chi}(u)| = |\theta_{j,\bar\chi}(1/(qu))| = |\theta_{j,\chi}(1/(qu))|$. Splitting at $u = q^{-1/2}$ bounds $G_j(s)L(s,\chi)$ on the strip $\frac{1}{2} \le \Re s \le 2$ (with $|G_j(s)L(s,\chi)| \le 2J(\chi,T)$ on $\Re s = 1/2$), while $M_T(s)$ is bounded on the strip (by $1/T$ truncation and Gaussian decay of $\theta_{j,\mu\chi}$, with $|M_T(s)| \le J(\chi,T)$ on $\Re s = 1/2$) and $G_j(s)$ decays exponentially in $|\Im s|$. Thus
+\[
+  F_T(s) = G_j(s) L(s,\chi) M_T(s) - G_j(s)^2
+\]
+is holomorphic and bounded on $\frac{1}{2} \le \Re s \le 2$. On $\Re s = 2$, the full Mellin integral of $\theta_{j,\mu\chi}$ is $G_j(s)/L(s,\chi)$, and $|\theta_{j,\mu\chi}(u)| \ll u^{-1/2}$ for $u \le 1$, so truncating at $1/T$ costs $O(T^{-1})$, giving $|F_T(s)| \ll T^{-1}$. If $J(\chi,T) \le T^{2\delta}$, then $|F_T(s)| \ll T^{4\delta}$ on $\Re s = 1/2$. By the three-lines theorem, for $\beta \le \Re s \le 2$ the weight $\omega = (\Re s - \frac{1}{2})/\frac{3}{2} \ge 6\delta$ gives $|F_T(s)| \ll T^{4\delta(1-\omega) - \omega} \le T^{-2\delta}$. At any zero $s$ of $L(s,\chi)$ in $[\beta,2] \times [-H,H]$, $F_T(s) = -G_j(s)^2$ is bounded away from $0$ (and $L(s,\chi) \ne 0$ for $\Re s > 2$ by the Euler product). Hence for $T \ge T_0(\delta, H)$, any zero in the box forces $J(\chi, T) > T^{2\delta}$.
+
+\emph{Step 2: Second moment over Jacobi symbols.}
+Let $n^\circ$ be the odd part of $n$ and $b_v(n) = \bigl(\frac{-v}{n^\circ}\bigr)$. For any $|\alpha(n)| \le 1$ and $u \ge 1/T$,
+\[
+  \sum_{1 \le v \le T^2} |\theta_{j,\alpha b_v}(u)|^2
+  = u \sum_{m,n \ge 1} \alpha(n)\overline{\alpha(m)} w_j(nu) w_j(mu) \sum_{1 \le v \le T^2} b_v(nm).
+\]
+When $(nm)^\circ$ is a square, the $v$-sum is $\le T^2$; using $|w_j(y)| \ll_\delta y^{-1/2-\delta}$ gives $O_\delta(T^2 u^{-2\delta} (nm)^{-1/2-\delta})$, which converges via $n = 2^h t k^2$, $m = 2^i t l^2$. When $D = (nm)^\circ$ is nonsquare, $v \mapsto b_v(nm)$ is $\pm 1$ times a nonprincipal character modulo $D$; reducing via M\"obius inversion to its inducing primitive character modulo $D^* \mid D$ ($D^* > 1$) and applying P\'olya--Vinogradov bounds the $v$-sum by $O\bigl(2^{\omega(D/D^*)}\sqrt{D^*}\log D^*\bigr)$. Since $D/D^*$ is odd, $2^{\omega(D/D^*)}/\sqrt{D/D^*} \le 2/\sqrt{3} < 2$, giving $O(\sqrt{D}\log D) = O_\delta((nm)^{1/2+\delta/2})$; using $|w_j(y)| \ll_\delta y^{-3/2-\delta}$ and $u^{-2} \le T^2$ gives $O_\delta(T^2 u^{-2\delta}(nm)^{-1-\delta/2})$, also summable. Thus $\sum_{v \le T^2} |\theta_{j,\alpha b_v}(u)|^2 \ll_\delta T^2 u^{-2\delta}$. Cauchy--Schwarz in $v$ gives $\sum_{v\le T^2}|\theta_{j,\alpha b_v}(u)| \ll_\delta T^2 u^{-\delta}$, and the same holds for $\mu\alpha$. Adding and integrating over $u \ge 1/T$ yields $\sum_{v\le T^2} J_j(\alpha b_v, T) \ll_\delta T^{2+\delta}$.
+
+\emph{Step 3: Counting exceptional primes.}
+For any prime $d \equiv a_0 \pmod Q$, we have $d \equiv 7 \pmod 8$, so $\chi_d(2) = 1$ and quadratic reciprocity gives $\chi_d(n) = b_d(n)$ for all $n \ge 1$. For each $\xi \bmod Q$ induced by primitive $\psi$ of conductor $M \mid Q$, $\psi\chi_d$ is primitive of conductor $Md$, with fixed parity $j$, and finite induction Euler factors are nonzero on $\Re s > 0$. For large $X$, set $T = \sqrt{QX}$. Every exceptional prime $d \le X$ with $d \equiv a_0 \pmod Q$ satisfies $J_j(\psi b_d, T) > T^{2\delta}$ for some $\psi$, so summing Step~2 over the finitely many $\psi$ bounds the number of exceptional primes $d \le X$ by $O_{Q,H,\delta}(T^{2-\delta}) = O_{Q,H,\delta}(X^{1-\delta/2})$. Meanwhile,~\cite[Cor.~11.19]{mv} at fixed modulus $Q$ gives $\theta(X; Q, a_0) \sim X/\varphi(Q)$ (after subtracting proper prime powers $O(\sqrt{X}\log^2 X)$), hence at least $\theta(X;Q,a_0)/\log X \sim X/(\varphi(Q)\log X)$ primes $d \le X$ with $d \equiv a_0 \pmod Q$; thus infinitely many avoid all zeros in the box.
+\end{proof}
+
+\begin{theorem}[Analytic deduction]\label{thm:main-analytic}
+Suppose for every permissible $(q_0,d)$ and every $0 < \epsilon_0 < 1/100$ the inequality
+$m\Tot_D \le faL^5$ holds for the admissible datum of Theorem~\ref{thm:data-exist} at each
+sufficiently large integer $x$. Then GRH holds for all Dirichlet $L$-functions and RH holds for $\zeta$.
+\end{theorem}
+\begin{proof}
+Fix any permissible $(q_0,d)$ and $\varepsilon > 0$, and choose $0 < \epsilon_0 < 1/100$ with $6\epsilon_0 < \varepsilon$. By Proposition~\ref{prop:transform}(1), $|R_{d,q_0}(x_1)| + (A/B)|R_{d,1}(x_1)| = o(x^{-2})$ since $A/B \le L$ and $\log x_1 \ge x^{\epsilon_0/6} - \log 2$. Proposition~\ref{prop:two-cutoff} therefore gives
+\[
+  R_{d,q_0}(x) \le \frac{\varphi(q_0)L^6}{m} + x^{-2} \ll_{q_0} x^{-1/2+6\epsilon_0},
+\]
+and the rounding bound of Proposition~\ref{prop:transform}(1) extends this to $R_{d,q_0}(y) \le y^{-1/2+\varepsilon}$ for all sufficiently large real $y$.
+
+Suppose $L(\rho,\chi) = 0$ with $1/2 < \Re\rho < 1$ for a character modulo $q$. Choose $1/2 < \beta < \Re\rho$, put $Q = 18480q$, and apply Proposition~\ref{prop:good-twist} to $a_0 = Q/2 - 1$ and $H = |\Im\rho|$. Then $(Q,d)$ is permissible, and taking $\varepsilon = \beta - 1/2 > 0$ in the first paragraph gives $R_{d,Q}(e^v) \le e^{(\beta-1)v}$ eventually. By \eqref{eq:F-res}, $\Res_{s=u} F(s) \ge 0$ for every real $u > \beta$ (as $n_{Q,d}(u) = 0$ for $\beta < u < 1$, and $F$ is regular for $u \ge 1$). Lemma~\ref{lem:landau} makes $F$ holomorphic on $\Re s > \beta$. Since $n_{Q,d}(\rho) = 0$, \eqref{eq:F-res} forces $n_Q(\rho) = 0$, contradicting that the character induced from $\chi$ at level $Q$ retains the zero at $\rho$ (extra Euler factors are nonzero on $\Re s > 0$). Classical nonvanishing excludes $\Re s \ge 1$, the functional equation for primitive characters reflects $0 < \Re s < 1/2$ to $1/2 < \Re s < 1$, and $q = 1$ gives RH.
+\end{proof}
+
+\section{The Determinant Comparison}\label{sec:engine}
+%======================================================================
+
+\subsection{The quantities compared}
+
+For an admissible datum from Theorem~\ref{thm:data-exist}, set $U = faL^3$, $V = faL^4$,
+\[
+  \Omega = \frac{2\pi}{\rd_E}\exp\bigl(-1-c_{d,1}\bigr),\qquad
+  j(h) = \log(h!) + h\log(M/\Omega),\qquad
+  H = mk\sum_{\tau\in\Phi}\bigl(j(\kappa(\tau)) - S(\kappa(\tau),\tau)\bigr).
+\]
+These are \texttt{errorUnit}, $fa\log^4 b$, \texttt{bigOmega}, \texttt{jetSize}, and \texttt{mainAmount} in the formal proof. In particular $H \ge 0$: for $y = \kappa(\tau) \le a$, only $n \le x_1$ contributes to $S(y,\tau)$, and $\sum_{n\le h}\Lambda(n)\lfloor h/n\rfloor = \log(h!)$ with $\lfloor h/n\rfloor \ge h/(2n)$ gives $S(y,\tau) \le 4y\log x_1 \le yL$, whereas $M \ge b^{20}$ and $\log\Omega \le O_d(1)$ give $j(y) \ge 19yL$ for large $x$.
+
+Let $S \subseteq X$ be the ramified and full complex source spaces (dimensions $d_S \le d_X$ with $d_X > 0$), and $Y_T$ the target space of good forms of dimension $d_T$. Write $P_g\colon S \to Y_T$ for the normalized Poincar\'e translates over the finite group $G$ of the chosen level places. The same target and the same family of \emph{injective} twisted lift maps $\Theta_\vartheta$ (so $Z(\vartheta) = \det(\Theta_\vartheta^*\Theta_\vartheta) > 0$) are used in all estimates below. At each prime $\ell$, isomorphism $\iota\colon \CC \simeq \overline{\QQ}_\ell$ (with $|z|_\iota = |\iota(z)|_\ell$ and $\bar\iota = \iota\circ\mathrm{conj}$), and twist $\vartheta$ allowed at $\ell$, the target carries a local lattice $\mathcal L_{\vartheta,\iota}$ satisfying the \emph{local pairing law}: $u \in \mathcal L_{\vartheta,\bar\iota},\, v \in \mathcal L_{\vartheta,\iota} \implies |\langle u,v\rangle|_\iota \le 1$. At $\vartheta = 1$, a rational positive-definite Hermitian matrix $G_\cl$ and $\sigma$-conjugate vectors $v_\sigma(z)$ ($\sigma \in \operatorname{Aut}(\CC)$) satisfy $N_\sigma(z) = v_\sigma(z)^* G_\cl v_\sigma(z)$ and $\sigma\langle\Theta_1 z_1,\Theta_1 z_2\rangle = v_{\sigma'}(z_1)^* G_\cl v_\sigma(z_2)$ ($\sigma' = \mathrm{conj}\circ\sigma\circ\mathrm{conj}$). Index and covolume are those of the \leanref{src/New/Reduction/Lattices/TwistedLattice.lean}{upstream twisted lattice}:
+\begin{itemize}
+  \item $\operatorname{IndexLe}(y,\Delta)$ means that there are $e_\ell \ge 0$ with $\sum_{\ell \in F} e_\ell\log\ell \le \Delta$ for every finite set of primes $F$ such that at each identification $\iota\colon \CC \simeq \overline{\QQ}_\ell$, one integral row matrix $U_\iota$ with $|\det U_\iota|_\iota \ge \ell^{-e_\ell}$ clears $\Theta_\vartheta y$ into $\mathcal L_{\vartheta,\iota}$ for every twist $\vartheta$ allowed at $\ell$.
+  \item $\operatorname{CovolumeLe}(y,c)$ means that the positive Gram determinant of the $\sigma$-conjugate vectors $v_\sigma(y_i)$ (with respect to $G_\cl$) is at most $e^c$ for every $\sigma \in \operatorname{Aut}(\CC)$.
+  \item A \emph{height budget} $C$ for a family $(u_\iota)$ indexed by all $(\ell,\iota)$ consists of a single nonzero multiplier $h \in \CC^\times$, a real $\alpha$, and \emph{nonnegative} finite allowances $h_\ell \ge 0$ such that $|\sigma h| \le e^\alpha$ for all $\sigma \in \operatorname{Aut}(\CC)$, $|h u_\iota|_\iota \le \ell^{h_\ell}$ for all $(\ell,\iota)$, and $\alpha + \sum_{\ell \in F} h_\ell\log\ell \le C$ for every finite set of primes $F$.
+\end{itemize}
+Multiplying two families adds their height budgets (by multiplying multipliers and adding $\alpha, h_\ell$). For the constant family $1$, boundedness of $|\sigma h|$ forces $h$ to be algebraic over $\QQ$, and the rational product formula applied to $N_{\QQ(h)/\QQ}(h)$ makes every height budget of $1$ nonnegative~\leanref{src/New/Reduction/Lattices/Heights.lean\#L41}{(formal proof)}. Throughout, for $\gamma \in \CC$, $|\gamma|^2$ denotes the complex number $\gamma\bar\gamma \in \CC$, so $\iota(|\gamma|^2) = \iota(\gamma)\bar\iota(\gamma)$.
+
+\subsection{The three arithmetic estimates}\label{sec:inputs}
+
+We invoke the following proved results at the pinned revision~\cite{sernau}, applicable to every \texttt{New.Data} (verified by Proposition~\ref{prop:identification}):
+
+\begin{enumerate}[label=\textbf{\Alph*.},leftmargin=*]
+\item \textbf{Short integral source forms and index.}
+There is an integral set $\mathcal I \subseteq S$. The subset $\mathcal S$ of forms $\phi \in \mathcal I$ whose untwisted lift of $P_g\phi$ has $\sigma$-conjugate squared norm $N_\sigma(P_g\phi) \le \exp(H - m\Tot_D + V)$ for every $g \in G$ and $\sigma \in \operatorname{Aut}(\CC)$ spans $S$. For any finite $t \subseteq G$, a family $y_i = P_{g_i}\phi_i$ ($g_i \in t$, $\phi_i \in \mathcal I$) has $\operatorname{IndexLe}(y, 2|t|d_S U)$.
+\leanref{src/New/Reduction/ShortAndEnough.lean\#L254}{Short-form theorem};
+\leanref{src/New/Reduction/ShortAndEnough.lean\#L373}{uniform index theorem}.
+
+\item \textbf{Spreading estimates.}
+Let $Q_T$ be the orthogonal projection onto $Y_T$ in the ambient unitary $G$-representation $\rho$, commuting with $\rho(g)$. With $\Pi$ the scaled Poincar\'e map, $P_g$ is a nonzero scalar multiple of $Q_T\rho(g)\Pi|_S$, and
+\[
+  \|Q_T\Pi\,\pr_Z\|_{\HS}^2 \ge \dim Z - \frac{5d_X}{b^4} \quad (\forall Z \subseteq X),
+  \qquad
+  d_T\sum_{g\in G}\|\Pi^*\rho(g)\Pi\|_{\HS}^2 \le |G|\Bigl(1 + \frac{9}{b^4}\Bigr)d_X^2,
+\]
+with $d_X - d_S \le b^{-8}d_X$.
+\leanref{src/New/Spanning/SecondMoment/SpanningTheorem.lean\#L253}{Moment estimates};
+\leanref{src/New/Reduction/ShortAndEnough.lean\#L431}{ramified codimension}.
+
+\item \textbf{Chain height and auxiliary completion.}
+For each $(\ell,\iota)$ there exists an allowed twist $\vartheta_\iota$ (from the single-lift common family) such that the family $Z(1)/Z(\vartheta_\iota)$ has height budget $d_T(b + V - H)$. Moreover, there is a spanning set of $Y_T$ whose untwisted lifts have $\sigma$-conjugate squared norms $N_\sigma(z) \le \exp(C_{\aux})$, $C_{\aux} = 2x_1^2 b^2$, and nonzero scalars $\gamma(\vartheta)$ ($\gamma(1) = 1$) such that $\gamma(\vartheta)\Theta_\vartheta z \in \mathcal L_{\vartheta,\iota}$ at every allowed $(\ell,\iota,\vartheta)$ and $|\gamma(\vartheta_\iota)|^{-2}$ has height budget $b$ on the same twists $\vartheta_\iota$.
+\leanref{src/New/Determinant/Twist/LongForms.lean\#L59}{Auxiliary spanning};
+\leanref{src/New/Determinant/Twist/LongForms.lean\#L108}{auxiliary scalars};
+\leanref{src/New/Determinant/Twist/LongForms.lean\#L180}{chain ratio}.
+\end{enumerate}
+
+\subsection{Shifted geometric decay, completion, and main inequality}
+
+\begin{lemma}[Spreading by shifted geometric decay]\label{lem:spread-refined}
+Assume \textbf{B} and $b \ge 2$. For every real $\delta \in [10/b^4, 1)$ there is a set $t \subseteq G$ with
+\[
+  |t|\,d_X < 2d_T\bigl(\log(1/\delta) + 1\bigr),
+  \qquad
+  \frac{d_T - \dim\sum_{g\in t}P_g(S)}{d_T} \le 3\delta + 2b^{-8}\bigl(\log(1/\delta) + 1\bigr).
+\]
+In particular, $\delta = 10/b^4$ gives $|t|\,d_X < 8d_T L$ and a missing fraction at most $31/b^4$ for all $b \ge 2$.
+\end{lemma}
+\begin{proof}
+Applying the first moment bound to $Z = \ker(Q_T\Pi)$ gives $0 \ge \dim Z - 5b^{-4}d_X$, so $d_T \ge \operatorname{rank}(Q_T\Pi) \ge (1 - 5/b^4)d_X > \frac{1}{2}d_X$ (as $b \ge 2$). Hence $d_T > 0$, $d_X < 2d_T$, and $0 < 1 - \frac{d_X}{2d_T} \le e^{-d_X/(2d_T)}$.
+
+Given $F \subseteq Y_T$, write $\alpha = \dim F/d_T$, $R = d_T - \dim F = (1-\alpha)d_T$, and $A_g = \rho(g)\Pi\Pi^*\rho(g)^*$. Trace cyclicity gives $\|\sum_g A_g\|_{\HS}^2 = |G|\sum_g\|\Pi^*\rho(g)\Pi\|_{\HS}^2$. By Hilbert--Schmidt Cauchy--Schwarz on $\tr(\pr_F\sum_g A_g)$ and AM--GM, some $g \in G$ satisfies
+\[
+  \|\pr_F\rho(g)\Pi\|_{\HS}^2 \le d_X\sqrt{\alpha(1 + 9/b^4)} \le \frac{d_X}{2}\Bigl(1 + \alpha + \frac{9}{b^4}\Bigr).
+\]
+Let $Z = (Q_T\rho(g)\Pi)^{-1}(F) \subseteq X$. Since $Q_T\rho(g)\Pi = \pr_F\rho(g)\Pi$ on $Z$ and $\rho(g)$ is unitary and commutes with $Q_T$, the first moment bound gives $\dim Z \le d_X\bigl(\frac{1+\alpha}{2} + \frac{19}{2b^4}\bigr)$. Since $\delta \ge 10/b^4 > 19/(2b^4)$, adding $Q_T\rho(g)\Pi(X)$ drops $R$ by at least
+\[
+  \Delta R = d_X - \dim Z \ge d_X\Bigl(\frac{R}{2d_T} - \delta\Bigr) = \frac{d_X}{2d_T}(R - 2\delta d_T).
+\]
+Put $\widetilde R = R - 2\delta d_T$. Starting from $t = \emptyset$ ($R_0 = d_T$), repeatedly adjoin such a translate while $\widetilde R > \delta d_T$ (i.e., $R > 3\delta d_T$). At each step, $\Delta R > \frac{1}{2}\delta d_X > 0$ (so each step adds a new $g \notin t$ and strictly decreases the integer $R$) and $\widetilde R_{\mathrm{new}} = \widetilde R - \Delta R \le \bigl(1 - \frac{d_X}{2d_T}\bigr)\widetilde R \le e^{-d_X/(2d_T)}\widetilde R$. Let $k = |t|$ be the stopping step, so $R_k \le 3\delta d_T$. If $k \ge 1$, then
+\[
+  \delta d_T < \widetilde R_{k-1} \le e^{-(k-1)d_X/(2d_T)}\widetilde R_0 \le e^{-(k-1)d_X/(2d_T)} d_T,
+\]
+so $(k-1)d_X < 2d_T\log(1/\delta)$ (also trivial for $k = 0$ since $\delta < 1$). Adding $d_X < 2d_T$ yields $|t|\,d_X < 2d_T(\log(1/\delta)+1)$. Restricting each translate from $X$ to $S$ loses at most $|t|(d_X - d_S) \le |t|b^{-8}d_X$ dimensions, giving the claimed missing fraction. At $\delta = 10/b^4$, $\log(1/\delta) + 1 = 4L + 1 - \log 10 < 4L$, so $|t|\,d_X < 8d_T L$, and $8\log b \le b^4$ for every $b \ge 2$ gives extra loss at most $8b^{-8}L \le b^{-4}$.
+\end{proof}
+
+\begin{lemma}[Completion inequality]\label{lem:completion-refined}
+Assume \textbf{C}. If $y$ is a linearly independent family of length $n$ in $Y_T$ with $\operatorname{IndexLe}(y,\Delta)$ and $\operatorname{CovolumeLe}(y,c)$, then with $n' = d_T - n$ one has
+\[
+  d_T H \le c + 2\Delta + n'(C_{\aux} + b) + d_T(b + V).
+\]
+\end{lemma}
+\begin{proof}
+Complete $y$ to a basis $w$ of $Y_T$ using $n'$ auxiliary vectors from \textbf{C}, and write $\mathcal G(\vartheta) = \det\operatorname{Gram}(\Theta_\vartheta w)$. In orthonormal target coordinates with basis matrix $W_0$, $\mathcal G(\vartheta) = \det(W_0^*\Theta_\vartheta^*\Theta_\vartheta W_0) = Z(\vartheta)|\det W_0|^2 > 0$, so the basis factor cancels in $\mathcal G(\vartheta)/\mathcal G(1) = Z(\vartheta)/Z(1)$.
+
+At $\vartheta = 1$, orthogonally projecting the $n'$ auxiliary columns off the short span and applying Hadamard bounds each conjugate positive Gram determinant by $\exp(c + n'C_{\aux})$. Any $\sigma \in \operatorname{Aut}(\CC)$ maps the Gram matrix to a mixed Gram matrix in the $\sigma$ and $\mathrm{conj}\circ\sigma\circ\mathrm{conj}$ coordinate systems; exterior-power Cauchy--Schwarz bounds its modulus by the geometric mean of the two positive Gram determinants, so $|\sigma\mathcal G(1)| \le \exp(c + n'C_{\aux})$~\leanref{src/New/Reduction/IntegralTargetForms.lean\#L62}{(conjugate norms)}. Thus the constant family $\mathcal G(1)^{-1}$ has height budget $c + n'C_{\aux}$ (using $h = \mathcal G(1)$ as multiplier).
+
+At each finite identification $\iota$ above $\ell$, take the two index matrices $U_\iota, U_{\bar\iota}$ at the same allowed twist $\vartheta_\iota$ and append $\gamma(\vartheta_\iota)I_{n'}$ to each. By the local pairing law, the mixed Gram matrix of the cleared rows is integral at $\iota$; dividing its determinant by $\overline{\det U_{\bar\iota}}\,\det U_\iota$ gives
+\[
+  \bigl|\,|\gamma(\vartheta_\iota)|^{2n'}\mathcal G(\vartheta_\iota)\,\bigr|_\iota \le \ell^{2e_\ell},
+\]
+giving this family height budget $2\Delta$ (with multiplier $h = 1$). Now multiply four families whose product is identically $1$:
+\begin{equation}\label{eq:four-factor}
+  1 \;=\; \underbrace{\mathcal G(1)^{-1}}_{\le\, c + n'C_{\aux}}
+    \cdot \underbrace{|\gamma(\vartheta_\iota)|^{2n'}\mathcal G(\vartheta_\iota)}_{\le\, 2\Delta}
+    \cdot \underbrace{|\gamma(\vartheta_\iota)|^{-2n'}}_{\le\, n'b}
+    \cdot \underbrace{\frac{Z(1)}{Z(\vartheta_\iota)}}_{\le\, d_T(b + V - H)}.
+\end{equation}
+The product formula makes the summed height budget nonnegative: $0 \le c + 2\Delta + n'(C_{\aux}+b) + d_T(b + V - H)$~\leanref{src/New/Reduction/Lattices/TwistedLattice.lean\#L477}{(formal comparison)}.
+\end{proof}
+
+\begin{theorem}[Main inequality]\label{thm:master}
+For every datum from Theorem~\ref{thm:data-exist} with $x$ sufficiently large, $m\Tot_D \le 36V \le faL^5$.
+\end{theorem}
+\begin{proof}
+Apply Lemma~\ref{lem:spread-refined} with $\delta = 10/b^4$ and extract a basis $y = (y_1,\dots,y_n)$ of $\sum_{g\in t} P_g(S)$ from images of short forms in $\mathcal S$ (from \textbf{A}). By Hadamard's inequality, $\operatorname{CovolumeLe}(y, c)$ holds with $c = n(H - m\Tot_D + V)$, and \textbf{A} gives $\operatorname{IndexLe}(y, \Delta)$ with $\Delta = 2|t|d_S U \le 16d_T UL = 16d_T V$. Since $n' \le 31d_T/b^4$ and $x_1^{10^6} \le b$, the completion cost satisfies $n'(C_{\aux}+b) \le d_T(62x_1^2/b^2 + 31/b^3) \le d_T$. Lemma~\ref{lem:completion-refined} and $H \ge 0$ therefore give, for sufficiently large $x$ (using $b + 1 \le V$),
+\[
+  nm\Tot_D \le (n - d_T)H + (n + d_T)V + 2\Delta + d_T(b + 1) \le 35d_T V.
+\]
+Dividing by $n > 0$ first and using $n/d_T \ge 1 - 31/b^4 \ge 35/36$ gives $m\Tot_D \le \frac{35d_T}{n}V \le 36V \le faL^5$.
+\end{proof}
+
+\begin{corollary}
+Every Dirichlet $L$-function has its zeros in $0 < \Re s < 1$ on $\Re s = 1/2$. In particular, RH holds for $\zeta(s)$.
+\end{corollary}
+\begin{proof}
+Apply Theorem~\ref{thm:master} and then Theorem~\ref{thm:main-analytic}.
+\end{proof}
+
+\begin{remark}[Tolerance slack, hand verification, local sources, and polynomial auxiliary level]
+Even at the established level $\varpi_M^b$, taking $\delta = 1/(x_1^2 b) \gg 10/b^4$ in Lemma~\ref{lem:spread-refined} already suffices: it gives $n'/d_T \le 4/(x_1^2 b)$, completion cost $n'(C_{\aux}+b) \le 9bd_T \ll d_T V$, $|t|\,d_X < 2.02 d_T L$, and $m\Tot_D \le 11V$ (so moment errors of $O(1/(x_1^2 b))$ would already close the argument). Expository intuition, the full pen-and-paper verification workout (Checks~1--9), toy models, and detailed traceability for the local mechanisms behind \textbf{A}--\textbf{C} (aligned with~\cite{adriazola}) are collected in the companion primer \texttt{Alpoge\_Claude\_RH\_Primer.tex}. Lowering the auxiliary level further to the polynomial level $\varpi_M^{x^{40}}$---making $C_{\aux}/V$ independent of $b$, relaxing required spreading precision to $x^{-75}$, and shrinking the index cost from $O(V)$ to $o(V)$---is worked out in \texttt{Polynomial\_Auxiliary\_Level.tex}.
+\end{remark}
+
+\begingroup
+\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{1pt}
+\setlength{\parsep}{0pt}
+\bibitem{sernau} L.\ Sernau and collaborators, \emph{GRH for Dirichlet L-functions, in Lean 4},
+  \leanref{README.md}{readable edition at revision \texttt{72fead102f66}}, 2026.
+\bibitem{adriazola} J.\ Adriazola, \emph{The Alp\"oge--Claude Argument for the Riemann Hypothesis},
+  \adrref{canonical/main.pdf}{canonical reconstruction}, 117 pp., 2026.
+\bibitem{behrend} F.\ A.\ Behrend, \emph{On sets of integers which contain no three terms in arithmetical progression}, Proc.\ Nat.\ Acad.\ Sci.\ USA \textbf{32} (1946), 331--332.
+\bibitem{landau} E.\ Landau, \emph{\"Uber einen Satz von Tschebyschef}, Math.\ Ann.\ \textbf{61} (1905), 527--550.
+\bibitem{mv} H.\ L.\ Montgomery and R.\ C.\ Vaughan, \emph{Multiplicative Number Theory I: Classical Theory}, Cambridge Univ.\ Press, 2007.
+\end{thebibliography}
+\endgroup
+\end{document}

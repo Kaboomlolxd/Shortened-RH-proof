@@ -1,0 +1,751 @@
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[margin=0.88in,top=0.82in,bottom=0.85in,headheight=14pt,headsep=13pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{mathpazo}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{booktabs,array,tabularx}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+
+\definecolor{accent}{RGB}{22,68,108}
+\definecolor{softbg}{RGB}{244,247,250}
+\definecolor{softborder}{RGB}{186,204,222}
+\definecolor{warmbg}{RGB}{252,248,240}
+\definecolor{warmborder}{RGB}{218,184,120}
+\definecolor{checkgreen}{RGB}{26,105,64}
+
+\usepackage[colorlinks=true,linkcolor=accent,citecolor=accent,urlcolor=accent,pdfencoding=auto,hypertexnames=false]{hyperref}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape Primer \& Pen-and-Paper Workout: The Alp\"oge--Claude Proof of RH and GRH}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+% Theorem environments
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{oracle}{Oracle}
+\renewcommand{\theoracle}{\Alph{oracle}}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+\setlist[enumerate]{itemsep=1.5pt,topsep=3pt}
+\setlist[itemize]{itemsep=1.5pt,topsep=3pt}
+\allowdisplaybreaks[2]
+
+% Clean framed callout box using standard TikZ
+\newenvironment{callout}[2][accent]{%
+  \par\medskip\noindent
+  \begin{tikzpicture}
+    \node[draw=#1!45, fill=#1!5, rounded corners=3pt, inner sep=8pt,
+          text width=\dimexpr\linewidth-18pt\relax, align=left] (box) \bgroup
+      {\bfseries\color{#1}#2}\par\smallskip\noindent\ignorespaces
+}{%
+    \egroup;
+  \end{tikzpicture}\par\medskip
+}
+
+% Compact verified badge for end of each hand-check step
+\newcommand{\verified}{\hfill{\color{checkgreen}\textbf{[\checkmark\ Verified]}}}
+
+% Macros
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\FF}{\mathbb{F}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\OO}{\mathcal{O}}
+\newcommand{\Tot}{\mathcal{T}}
+\newcommand{\pr}{\operatorname{pr}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\rk}{\operatorname{rk}}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\Res}{\operatorname*{Res}}
+\newcommand{\htf}{\operatorname{ht}}
+\newcommand{\HS}{\mathrm{HS}}
+\newcommand{\cl}{\mathrm{cl}}
+\newcommand{\aux}{\mathrm{aux}}
+\newcommand{\rd}{\mathrm{rd}}
+\newcommand{\vol}{\operatorname{vol}}
+
+\newcommand{\leanref}[2]{\href{https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/#1}{#2}}
+\newcommand{\adrref}[2]{\href{https://github.com/jimjamzola/RH-Alpoge-Reconstruction/blob/c062bca17a28940ea2d203b3c629f784158457ed/#1}{#2}}
+
+\title{\bfseries From Chebyshev and Stepanov to the Riemann Hypothesis\\[4pt]
+\large Intuition, Toy Models, and Complete Pen-and-Paper Verification Workout}
+\author{Unified Expository \& Hand-Verification Companion to \texttt{RH\_GRH\_Short\_Proof.tex}}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This unified companion combines the conceptual intuition, the complete pen-and-paper
+verification workout, and the local toy models behind the shortened Alp\"oge--Claude proof of
+RH and Dirichlet GRH (in \texttt{RH\_GRH\_Short\_Proof.tex}). Sections~\ref{sec:idea}--\ref{sec:conceptual}
+develop the core ideas from Chebyshev and Stepanov, explain why two cutoffs are needed, where
+the $\Re s = 1/2$ barrier lives, and supply a one-page parameter cheat sheet and dependency
+ledger. Sections~\ref{sec:hand-analytic}--\ref{sec:hand-engine} walk through nine self-contained
+\emph{Hand Checks} with zero skipped algebraic steps---verifying every inequality, edge case,
+and a concrete scale-hierarchy illustration at $(q_0,d) = (18480, 9239)$, $\epsilon_0 = 1/120$,
+$x = 10^{7.2\times 10^8}$ (distinguishing explicit scale and Behrend bounds from the larger
+asymptotic \texttt{New.Data} thresholds), together with the relaxed-tolerance bound
+$m\Tot_D \le 11V$.
+Section~\ref{sec:toys} collects the elementary toy models illuminating the three pinned Lean
+automorphic inputs (unpacked below as Oracles~\ref{ora:A}--\ref{ora:D}) and summarizes the
+polynomial auxiliary level $\varpi_M^{x^{40}}$ detailed in
+\texttt{Polynomial\_Auxiliary\_Level.tex}.
+Section~\ref{sec:field-extensions} derives two corollaries of Dirichlet GRH and describes the additional inputs used over totally real and CM fields.
+\end{abstract}
+
+\tableofcontents
+\medskip
+
+%======================================================================
+\section{The Core Idea: Chebyshev's Trilogy Meets Stepanov's Method}\label{sec:idea}
+%======================================================================
+
+Many expositions of the Alp\"oge--Claude proof of RH and GRH dive straight into a zoo of
+parameters ($18480$, $x^{10^6}$, $b^{22}$, unitary groups of rank $x^5$) before revealing the
+elementary engine underneath. That engine fuses two classic undergraduate arguments: Pafnuty
+Chebyshev's 1852 four-line upper bound on primes~\cite{chebyshev}, and Sergei Stepanov's 1969
+elementary proof of the Riemann Hypothesis for curves over finite fields~\cite{stepanov}.
+
+\subsection{Warm-up I: Chebyshev's 4-line proof (1852) and its three pillars}
+How do you upper-bound primes without complex analysis? Look at the central binomial coefficient
+$\binom{2n}{n} = \frac{(2n)!}{(n!)^2}$:
+\begin{enumerate}
+  \item \textbf{Divisibility:} Every prime $p \in (n, 2n]$ divides $(2n)!$ once and $n!$ zero times:
+  \[
+    v_p\!\binom{2n}{n} = \sum_{k \ge 1}\left(\left\lfloor\frac{2n}{p^k}\right\rfloor - 2\left\lfloor\frac{n}{p^k}\right\rfloor\right) \ge \mathbf{1}_{n < p \le 2n}.
+  \]
+  \item \textbf{Archimedean upper bound:} By the binomial theorem, $\binom{2n}{n} \le (1 + 1)^{2n} = 4^n$.
+  \item \textbf{Product Formula ($\prod_p p^{v_p(N)} = N$):} Taking logarithms immediately gives $\sum_{n < p \le 2n} \log p \le (2\log 2)\, n \approx 1.386\, n$.
+\end{enumerate}
+Why does Chebyshev stop at $1.386\,n$ instead of proving RH's $n + O(\sqrt{n}\log^2 n)$? Three obstacles block him:
+\begin{itemize}
+  \item \emph{Blunt divisibility:} $\binom{2n}{n}$ gives a flat lower bound of $1$ on $(n,2n]$, mixed with smaller prime powers.
+  \item \emph{No amplification:} Multiplicity $1$ against an $O(n)$ archimedean error gives $O(1)$ relative error instead of $O(n^{-1/2})$.
+  \item \emph{Trivial cost control:} $\binom{2n}{n} \ge 1$ is free; once we upgrade the auxiliary object to achieve $O(n^{-1/2})$ accuracy, matching its archimedean growth $e^{H - m\Tot_D}$ requires a lower bound with the matching main height term $e^H$.
+\end{itemize}
+To see how to add \emph{amplification} (multiplicity $m \approx \sqrt{x}$), turn to Stepanov over $\FF_p$.
+
+\subsection{Warm-up II: Stepanov's 10-line proof over \texorpdfstring{$\FF_p$}{F\_p}}
+Let $p \ge 5$ be prime and consider an elliptic curve $E\colon y^2 = f(x)$ over $\FF_p$, where
+$f(x) = x^3 + ax + b$ is squarefree. Let $S = \{x \in \FF_p : f(x)^{(p-1)/2} = 1\}$, so
+$\#E(\FF_p) = 2|S| + O(1)$. The Hasse--Weil theorem (RH for $E$) asserts $|S| = \frac{p}{2} + O(\sqrt{p})$.
+
+\begin{proposition}[Stepanov's upper bound]\label{prop:stepanov}
+For every prime $p \ge 5$ and cubic $f \in \FF_p[x]$ (squarefreeness is only needed for $E$ to be smooth), the set $S = \{x \in \FF_p : f(x)^{(p-1)/2} = 1\}$ satisfies $|S| \le \frac{p}{2} + 5\sqrt{p}$.
+\end{proposition}
+\begin{proof}
+Assume $p \ge 64$ (else trivial). Pick multiplicity $m = \lfloor \sqrt{p} \rfloor < p$ and degree cap $L = \lfloor (p-3)/2 \rfloor$. Seek a nonzero polynomial
+\[
+  P(x) = \sum_{j=0}^{K-1} \Bigl(a_j(x) + b_j(x)\, f(x)^{(p-1)/2}\Bigr) x^{pj},
+  \qquad \deg a_j,\ \deg b_j < L.
+\]
+The $a_j$-term has leading degree in $[pj,\, pj+L-1]$, while the $b_j$-term has leading degree in $[p(j+1)+L,\, p(j+1)+2L-1]$. Since $2L - 1 = p - 4 < p$, these $2K$ intervals are pairwise disjoint, so $P \equiv 0$ iff every $a_j \equiv b_j \equiv 0$, giving $2KL$ free $\FF_p$-coefficients.
+
+Force $P$ to vanish to order $\ge m$ on $S$. Since $\frac{d}{dx}(x^{pj}) = 0$ in characteristic $p$, differentiating $k$ times ($0 \le k < m$) hits only $a_j$ and $b_j f^{(p-1)/2}$. By induction, $f(x)^k \frac{d^k}{dx^k}(b_j f^{(p-1)/2}) = c_{j,k}(x) f(x)^{(p-1)/2}$ with $\deg c_{j,k} \le L - 1 + 2k$, and likewise $\deg(f^k a_j^{(k)}) \le 3k + (L - 1 - k) = L - 1 + 2k$. On $S$, where $x^p = x$ and $f(x)^{(p-1)/2} = 1$, $f(x)^k P^{(k)}(x)$ reduces to a polynomial of degree $< L + 2k + K$, imposing at most $\sum_{k=0}^{m-1}(L + 2k + K) \le m(L + K) + m^2$ linear equations. Choosing $K = \lfloor (mL + m^2)/(2L-m) \rfloor + 1$ makes $2KL$ exceed the number of equations, so a nonzero $P$ exists. Because $m < p$, vanishing of $P, \dots, P^{(m-1)}$ implies multiplicity $\ge m$ on $S$, hence
+\[
+  m\,|S| \le \deg P \le p(K-1) + \tfrac{3(p-1)}{2} + L - 1 < (K+1)p.
+\]
+With $2L - m = p - 3 - m \ge \frac{53}{64}p$ and $m \ge \frac{7}{8}\sqrt{p}$ (for $p \ge 64$), dividing by $m$ gives
+\[
+  |S| < \frac{K+1}{m}\,p \le \frac{p}{2} + \frac{3pm}{2(2L - m)} + \frac{2p}{m}
+      \le \frac{p}{2} + \left(\frac{96}{53} + \frac{16}{7}\right)\!\sqrt{p}
+      < \frac{p}{2} + 5\sqrt{p}. \qedhere
+\]
+\end{proof}
+
+Applying Proposition~\ref{prop:stepanov} to $cf$ ($c$ nonsquare) gives the complementary lower bound $|S| \ge \frac{p}{2} - O(\sqrt{p})$. The same two engines drive the number-field proof: (1) $m \approx \sqrt{x}$ iterated theta lifts stack prime-power divisibility like Stepanov's multiplicity $m$; (2) a one-sided determinant comparison replaces $\text{zeros} \le \text{degree}$ (Table~\ref{tab:rosetta} and Figure~\ref{fig:roadmap}; cf.~\cite{route,just-rh}).
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Pillar / Role} & \textbf{Chebyshev (1852)} & \textbf{Stepanov over $\FF_p$ (1969)} & \textbf{Alp\"oge--Claude over $\ZZ$} \\
+\midrule
+Target count & Primes $p \in (n, 2n]$ & Squares $x \in S \subset \FF_p$ & Prime powers weighted by $\Lambda(p^e)(1-\chi_d(p^e))$ (odd inert powers and $d$) \\
+Auxiliary object & Single integer $\binom{2n}{n}$ & Nonzero polynomial $P(x)$ & $n \approx d_T$ independent short integral automorphic forms $y_1,\dots,y_n \in Y_T$ \\
+\textbf{Divisibility} & Legendre's formula & $\frac{d}{dx}(x^p) = 0$ in char.\ $p$ & Height-$2$ CM formal group: $\frac{1}{p-1} - \frac{1}{p^2-1} = \sum_{e\text{ odd}} p^{-e}$ \\
+\textbf{Amplification} & Multiplicity $1$ & Vanishing order $m \approx \sqrt{p}$ & Chain $\Theta$ of $m \approx \sqrt{x}$ iterated theta lifts multiplying divisibility by $m$ \\
+\textbf{Cost control} & Trivial $\binom{2n}{n} \ge 1$ & $\deg P < (K+1)p$ & Four-factor Product Formula on $\mathcal G(1)$ + twisted Rallis/Selmer lower bound $e^H$ \\
+Main cancellation & $2\log 2 \approx 1.386$ & $\frac{K}{m}p = \frac{p}{2} + O(\sqrt{p})$ & Stirling + CM period match $C_0$; main height $H$ cancels in the determinant \\
+Zero exclusion & $\pi(x) \ll x/\log x$ & Hasse--Weil on $E/\FF_p$ & One-sided bound $R_{d,q_0}(y) \le y^{-1/2+\varepsilon}$ + Landau's theorem $\implies$ GRH \\
+\bottomrule
+\end{tabularx}
+\caption{The Chebyshev--Stepanov--Alp\"oge--Claude dictionary.}
+\label{tab:rosetta}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  node distance=6.5mm and 8mm,
+  box/.style={draw=accent!70, fill=softbg, rounded corners=3pt, align=center, font=\footnotesize, minimum height=8.5mm, inner sep=4.5pt},
+  oracle/.style={draw=warmborder, fill=warmbg, rounded corners=3pt, align=center, font=\footnotesize, minimum height=7.5mm, inner sep=4pt},
+  arr/.style={-{Stealth[length=2.2mm]}, thick, accent!80}
+]
+  \node[oracle, text width=2.8cm] (OA) {\textbf{Oracle A}\\Short forms + $m$-lift inert divisibility};
+  \node[oracle, text width=2.8cm, right=5mm of OA] (OB) {\textbf{Oracle B}\\Two HS moments for Poincar\'e map $\Pi$};
+  \node[oracle, text width=2.8cm, right=5mm of OB] (OC) {\textbf{Oracle C}\\Twisted chain ratio $\htf(Z(1)/Z(\vartheta_\iota)) \le d_T(b+V-H)$};
+  \node[oracle, text width=2.8cm, right=5mm of OC] (OD) {\textbf{Oracle D}\\Auxiliary spanning set of $Y_T$};
+
+  \node[box, text width=4.3cm, below=8mm of $(OA.south)!0.5!(OB.south)$] (TB) {\textbf{Check 7: Shifted geometric decay}\\$t \subset G$ spans $n \ge (1-31/b^4)d_T$ short vectors};
+  \node[box, text width=4.4cm, below=8mm of $(OC.south)!0.5!(OD.south)$] (TC) {\textbf{Check 8: Four-factor completion}\\Complete the short family to a basis};
+
+  \node[box, text width=6.9cm, below=7.5mm of $(TB.south)!0.5!(TC.south)$] (DET) {\textbf{Check 8: Master cancellation}\quad $nm\Tot_D \le (n-d_T)H + 35d_T V \implies m\Tot_D \le 36V$};
+  \node[box, text width=6.9cm, below=6.5mm of DET] (PNT) {\textbf{Checks 1--4: Two cutoffs \& PNT decay}\quad $R_{d,q_0}(y) \le y^{-1/2+\varepsilon}$ for all large $y$};
+  \node[box, text width=6.9cm, below=6.5mm of PNT] (GRH) {\textbf{Checks 5--6: Good twist \& Landau}\quad No zeros in $\Re s > \frac{1}{2}$ $\implies$ \textbf{GRH \& RH}};
+
+  \draw[arr] (OA) -- (TB);
+  \draw[arr] (OB) -- (TB);
+  \draw[arr] (OC) -- (TC);
+  \draw[arr] (OD) -- (TC);
+  \draw[arr] (TB) -- (DET);
+  \draw[arr] (TC) -- (DET);
+  \draw[arr] (DET) -- (PNT);
+  \draw[arr] (PNT) -- (GRH);
+\end{tikzpicture}
+\caption{Logical architecture of the shortened proof, keyed to Hand Checks 1--8 in Sections~\ref{sec:hand-analytic}--\ref{sec:hand-engine}.}
+\label{fig:roadmap}
+\end{figure}
+
+%======================================================================
+\section{Core Intuition, Dependency Ledger, and Parameter Cheat Sheet}\label{sec:conceptual}
+%======================================================================
+
+Before working through the nine pen-and-paper checks, three conceptual callouts answer the
+questions most readers ask first, followed by a quick-reference ledger and parameter table so
+you never have to flip pages while verifying the algebra.
+
+\begin{callout}{Intuition 1: Why do we need two cutoffs $x$ and $x_1$?}
+To prove GRH for characters modulo $q_0$, we must bound the prime-sum remainder $R_{d,q_0}(x)$ for primes $p \equiv 1 \pmod{q_0}$ up to $x$. In the automorphic construction, however, \emph{every} infinite place $\tau \in \Phi$ must carry a large positive integer weight $\kappa(\tau) \in [b^{1/2}, b]$---you cannot set $\kappa(\tau) = \infty$ (cutoff $0$) to zero out unwanted places. The two-cutoff trick solves this cleanly:
+\begin{enumerate}
+  \item Place a huge \emph{background} cutoff $x_1 = \lfloor e^{x^{\epsilon_0/6}}\rfloor$ everywhere (weight $\kappa = a/x_1$). Because $\sqrt{\log x_1} \asymp x^{\epsilon_0/12}$, classical PNT in progressions already makes $|R_{d,q_0}(x_1)| + (A/B)|R_{d,1}(x_1)| = o(x^{-2})$, negligible compared to $x^{-1/2}$.
+  \item Bump the weight up to $\kappa = a/x = b$ only on a sparse subset $\Phi_b$ inside the $-1 \bmod q_0$ fibre. When summing over $\tau \in \Phi_a$ ($+1 \bmod q_0$), the shift $\tau \mapsto u(-n)\tau$ lands in the $-1 \bmod q_0$ fibre \emph{if and only if} $n \equiv 1 \pmod{q_0}$, switching exactly $B$ copies from the negligible cutoff $x_1$ to the target cutoff $x$.
+\end{enumerate}
+\emph{Lean remark:} To avoid formalizing the classical zero-free region needed for PNT at $x_1$, the Lean proof instead leaves $x_1$ free in $[\frac{1}{2}e^{x^{\epsilon_0/12}}, e^{x^{\epsilon_0/6}}]$ and picks one good $x_1$ by a Laplace-moment bound. Since Siegel--Walfisz is already used for the level primes $p_0, p_1, N$, fixing $x_1 = \lfloor e^{x^{\epsilon_0/6}}\rfloor$ directly is far shorter by hand.
+\end{callout}
+
+\begin{callout}{Intuition 2: Why does an \emph{upper} bound on $R_{d,Q}(y)$ rule out zeros, and why twist by $\chi_d$?}
+Writing $E(t) = \sum_{n\le t}\lambda_{d,Q}(n) - t/\varphi(Q)$, we have $R_{d,Q}(y) = -\int_y^\infty E(t)t^{-2}\,dt$. An \emph{untwisted} real zero $\beta_0 \in (1/2, 1)$ gives a negative bias $E(t) \approx -t^{\beta_0}/(\varphi(Q)\beta_0)$, which integrates with the minus sign to a \emph{positive} bias $R_{d,Q}(y) \approx +y^{\beta_0 - 1}/(\varphi(Q)\beta_0(1-\beta_0))$---directly contradicted by the upper bound $R_{d,Q}(y) \le y^{\beta - 1}$! Conversely, a \emph{twisted} real zero (of some $L(s,\psi\chi_d)$) would push $R_{d,Q}(y)$ negative and could mask an oscillating non-real zero $\rho$ of $L(s,\chi)$. Choosing the twist prime $d$ \emph{after} fixing a putative zero $\rho$ so that no $L(s,\xi\chi_d)$ vanishes in the single \emph{fixed} box $[\beta, 2]\times[-|\Im\rho|, |\Im\rho|]$ kills both threats at once: real residues on $(\beta, 1)$ are nonnegative (so Landau makes $F$ holomorphic on $\Re s > \beta$) and no twisted zero cancels $n_Q(\rho)$ at $\rho$.
+\end{callout}
+
+\begin{callout}[warmborder]{Intuition 3: Where does the $\Re s = 1/2$ barrier live? Why can't we set $m = x^{0.6}$?}
+First check the \emph{converse}: under GRH, $E_{d,Q}(t) \ll_{d,Q} \sqrt{t}\log^2(2t)$, so $|R_{d,Q}(y)| \ll_{d,Q} y^{-1/2}\log^2(2y)$ and the two-cutoff identity gives $m|\Tot_D|/(fa) \ll_{d,q_0} \log^2(2x) + \sqrt{x/x_1}\log^2(2x_1) = o(L^5)$, confirming consistency with $m\Tot_D \le faL^5$. In the other direction, the choice $m \asymp \sqrt{x}$ supplies the $1/m$ factor in $R_{d,q_0}(x) \le \varphi(q_0)L^6/m + x^{-2}$; raising $m$ to $x^{1/2+\varepsilon}$ (with $6\epsilon_0 < \varepsilon$ to absorb the $L^6$ loss) would force $R_{d,q_0}(e^v) \le e^{(\beta-1)v}$ eventually for some $\beta < 1/2$. A single $\zeta$-zero on $\Re s = 1/2$ does not by itself guarantee a pole of $F(s)$ (since the residue numerator $n_{q_0}(\rho) - n_{q_0,d}(\rho)$ could cancel at $\rho$, and Check~6 only covers $\Re s \ge \beta > 1/2$), but by the Riemann--von Mangoldt zero-count excess $\sum_{|\Im\rho|\le T}(n_{q_0,d}(\rho) - n_{q_0}(\rho)) = \frac{\varphi(q_0)\log d}{\pi}T + O_{q_0,d}(\log T) \to \infty$, $F(s)$ necessarily has infinitely many poles on $\Re s = 1/2$. Hence, whenever $F$ has no negative residue at $s = 1/2$ (e.g., if $L(1/2,\psi\chi_d) \ne 0$ for all $\psi \bmod q_0$), Check~5 (one-sided Landau) would make $F$ holomorphic past $\Re s = 1/2$, a contradiction.
+
+Why can't we raise $m$ from $\sqrt{x}$ to $x^{0.6}$ in Check~4? In Stepanov's proof (Proposition~\ref{prop:stepanov}), pushing vanishing order $m$ past $\sqrt{p}$ makes the quadratic equation cost $m^2$ swamp the degree cap $O(p)$. In the automorphic proof, the exact analogue is enforced by the upstream admissibility contract (\texttt{AdmissibleData.lean}) feeding Oracles~\ref{ora:A} and~\ref{ora:C}: dividing $V = f(xb)L^4$ by $maB$ gives $O(L^6/m)$, while the accumulated $m$-fold seesaw, jet, and single-lift comparison errors across the $m$-lift chain must stay inside $V$ at cutoff $x$. That balance locks $m \asymp \sqrt{x}$---the square-root barrier of the critical line.
+\end{callout}
+
+\paragraph{Dependency ledger (what is checked by hand vs.\ imported).}
+\begin{center}
+\footnotesize
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\linewidth}{@{}p{3.0cm}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Layer} & \textbf{Verification status} & \textbf{Exact content} \\
+\midrule
+Hand Checks 1--9 (\S\S\ref{sec:hand-analytic}--\ref{sec:hand-engine}) & Proved line-by-line by hand below & Permissible pairs, two-cutoff identity, integral Lipschitz \& Fubini Laplace transform, Behrend sphere + LTE + Siegel--Walfisz primes, upstream identification, one-sided Landau, quadratic-twist zero-free box, signed-height Product Formula, shifted geometric decay, four-factor completion, Master Cancellation ($36V$ and $11V$), and concrete scale-hierarchy illustration. \\
+Standard textbook theorems & Classical analytic number theory & (1) Hadamard--dlVP ($L(s,\psi)\ne 0$ on $\Re s \ge 1$), (2) Siegel--Walfisz~\cite[Cor.~11.19]{mv} (with fixed-modulus PNT as $Q=O(1)$), (3) P\'olya--Vinogradov for primitive characters, (4) Poisson summation / functional equation for primitive $L$-functions, (5) Hadamard three-lines, (6) Fermat two-square theorem \& finiteness of $h_K$. \\
+Oracles~\ref{ora:A}--\ref{ora:D} (Inputs \textbf{A}--\textbf{C}) & Formally kernel-checked in Lean 4~\cite{sernau} & Short integral forms \& uniform index (Oracle~\ref{ora:A}), two Hilbert--Schmidt moments \& ramified codimension (Oracle~\ref{ora:B}), twisted chain height (Oracle~\ref{ora:C}), and auxiliary spanning completion (Oracle~\ref{ora:D}). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{callout}{Parameter Cheat Sheet (Four-Tier Hierarchy for Pen-and-Paper Checks)}
+\vspace{-2pt}
+\begin{equation}\label{eq:tower}
+  1 \ll \underbrace{\mathrm{poly}(x)}_{m \asymp \sqrt{x},\, r \asymp x^5,\, k,\, f,\, q_1}
+    \ll \underbrace{x_1 = \lfloor e^{x^{\epsilon_0/6}}\rfloor}_{\text{secondary cutoff}}
+    \ll \underbrace{b \approx e^{x^{\epsilon_0}}}_{\text{weight scale}}
+    \ll \underbrace{M = p_0 p_1 \in [b^{20}, b^{22}]}_{\text{principal level}}
+    \ll \underbrace{N}_{\text{ramified prime}}.
+\end{equation}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}p{3.4cm}X@{}}
+Permissible $(q_0, d)$ & $18480 \mid q_0$, $d$ prime, $d \equiv q_0/2 - 1 \pmod{q_0}$ (e.g.\ $(18480, 9239)$). $K = \QQ(\sqrt{-d})$. \\
+Cutoffs \& scales & Fix $0 < \epsilon_0 < 1/100$; $W = x^{\epsilon_0/6}$; $x_1 = \lfloor e^W\rfloor$; $b$ least multiple of $q_1 x_1$ above $e^{W^6}$; $L = \log b \in (x^{\epsilon_0}, x^{\epsilon_0}+1)$; $a = xb$. \\
+Chain \& group ranks & $m = 2^u \in [\sqrt{x}, 2\sqrt{x})$; $r \in [x^5, 3x^5)$ a power of $3$; $k = r + 1 - m$; $s = 22u$; $o = 2^s = m^{22}$; $\ell_0 = 3^{\lfloor\log_3 s\rfloor + 4} \in (27s, 81s]$. \\
+Cyclotomic field & $A = 3\ell_0 o$; $q_1 = q_0 A$; $q_2 = (q_0 d)^{s+6}$; $E = K(\zeta_{q_1})$; $\Phi = (\ZZ/q_1\ZZ)^\times$, $f = |\Phi| = A\varphi(q_0) \ge x^{11}$. \\
+Fibres \& weights & $\Phi_a = \{t \equiv 1 \bmod q_0\}$ ($|\Phi_a|=A$); $\Phi_b \subseteq \{t \equiv -1 \bmod q_0\}$ ($|\Phi_b|=B \ge A/W^6 > A/L$); $\kappa = b$ on $\Phi_b$, $\kappa = a/x_1$ off $\Phi_b$. \\
+Error budgets & $U = faL^3$; $V = faL^4 = UL \ge x^{12}bL^4$; $faL^5 = LV$; $C_{\aux} = 2x_1^2 b^2$ (at level $\varpi_M^b$) or $x^{80}bL$ (at $\varpi_M^{x^{40}}$). \\
+\end{tabularx}
+\end{callout}
+
+%======================================================================
+\section{Pen-and-Paper Hand Workout I: The Analytic Side (Checks 1--6)}\label{sec:hand-analytic}
+%======================================================================
+
+Each \emph{Hand Check} below states its exact goal and verifies every single algebra step and inequality without skips.
+
+\subsection{Hand Check 1: Permissible pairs and the Dirichlet series identity}
+\textbf{Goal:} Verify all arithmetic properties of a permissible pair $(q_0, d)$ and prove $\sum_{n\ge 1}\lambda_{d,q}(n)n^{-s} = G_{d,q}(s) + \frac{s}{\varphi(q)(s-1)}$ for $\Re s > 1$.
+
+\begin{enumerate}
+  \item \emph{Factorization and congruence:} $18480 = 2^4\cdot 3\cdot 5\cdot 7\cdot 11$, so $16 \mid q_0$ and $8 \mid (q_0/2)$. Thus $d \equiv q_0/2 - 1 \pmod{q_0}$ forces $d \equiv 7 \pmod 8$. For every prime $p \mid q_0$, $p \mid (q_0/2)$ (both for odd $p$ and for $p=2$), so $d \equiv -1 \pmod p$, proving $\gcd(q_0, d) = 1$.
+  \item \emph{Small primes split in $K = \QQ(\sqrt{-d})$:} Since $-d \equiv 1 \pmod 8$, $2$ splits in $K$; for each $p \in \{3,5,7,11\}$, $p \mid (q_0/2)$ gives $-d \equiv 1 \equiv 1^2 \pmod p$, so $\bigl(\frac{-d}{p}\bigr) = 1$ and $p$ splits in $K$.
+  \item \emph{Upstream equivalence:} $d \equiv q_0/2 - 1 \pmod{q_0} \iff 2(d+1) = (2k+1)q_0 \iff q_0 \mid 2(d+1)$ and $q_0 \nmid (d+1)$. Concrete check: at $q_0 = 18480$, $q_0/2 - 1 = 9239$ is prime (no divisor $\le 97$). Also, for any $q \ge 1$ with $Q = 18480q$ and $a_0 = Q/2 - 1$, we have $16 \mid Q$, $a_0 \equiv 7 \pmod 8$, and $\gcd(a_0, Q) = 1$.
+  \item \emph{Dirichlet series:} Fix $q \ge 1$ coprime to $d$ and set $\lambda_{d,q}(n) = \mathbf{1}_{n\equiv 1\bmod q}\Lambda(n)(1 - \chi_d(n))$, where $\chi_d(n) = (n/d)$. For every $\psi \bmod q$, $\psi\chi_d$ is \emph{nonprincipal} mod $qd$: by CRT, pick $n \equiv 1 \pmod q$ and $n \equiv r \pmod d$ (a quadratic nonresidue mod $d$); then $(\psi\chi_d)(n) = -1 \ne 1$. Put $D_\psi(s) = (s-1)L(s,\psi)$ if $\psi = \psi_0$ is principal and $D_\psi(s) = L(s,\psi)$ otherwise. Using $-\frac{L'_{\psi_0}}{L_{\psi_0}} = -\frac{D'_{\psi_0}}{D_{\psi_0}} + \frac{1}{s-1} = -\frac{D'_{\psi_0}}{D_{\psi_0}} - 1 + \frac{s}{s-1}$ and character orthogonality $\frac{1}{\varphi(q)}\sum_{\psi\bmod q}\psi(n) = \mathbf{1}_{n\equiv 1\bmod q}$:
+  \[
+    \sum_{n\ge 1}\lambda_{d,q}(n)n^{-s}
+    = \frac{1}{\varphi(q)}\sum_{\psi\bmod q}\left(\frac{L'_{\psi\chi_d}}{L_{\psi\chi_d}} - \frac{L'_\psi}{L_\psi}\right)\!(s)
+    = \underbrace{\frac{1}{\varphi(q)}\left[\sum_{\psi\bmod q}\left(\frac{D'_{\psi\chi_d}}{D_{\psi\chi_d}} - \frac{D'_\psi}{D_\psi}\right)\!(s) - 1\right]}_{G_{d,q}(s)} + \frac{s}{\varphi(q)(s-1)}.
+  \]
+  Because $\overline{L(s,\chi)} = L(\bar s, \bar\chi)$ and $\psi \mapsto \bar\psi$ permutes characters mod $q$ while $\chi_d$ is real, $\overline{G_{d,q}(s)} = G_{d,q}(\bar s)$, so $c_{d,q} = G_{d,q}(1) \in \RR$. \verified
+\end{enumerate}
+
+\subsection{Hand Check 2: The Two-Cutoff Identity}
+\textbf{Goal:} With $R_{d,q}(y) = \sum_{1\le n\le y}\lambda_{d,q}(n)(\frac{1}{n} - \frac{1}{y}) - \frac{\log y}{\varphi(q)} - c_{d,q}$, $v_z(n) = (a/n - a/z)_+$, $S(y,\tau) = \sum_{n\le a}\lambda_{d,1}(n)(y/n - \kappa(u(-n)\tau))_+$, and $C_0 = a\bigl(\log a - f^{-1}\sum_{\tau\in\Phi}\log\kappa(\tau) + c_{d,1}\bigr)$, prove
+\begin{equation}\label{eq:two-cutoff}
+  \Tot_D := \sum_{\tau \in \Phi_a}\bigl(S(a,\tau) - C_0\bigr)
+          = a\Bigl\{B\bigl[R_{d,q_0}(x) - R_{d,q_0}(x_1)\bigr] + A\, R_{d,1}(x_1)\Bigr\}.
+\end{equation}
+
+\begin{enumerate}
+  \item \emph{Fibre count at fixed $n \le a$:} Remember $u(t) = t \bmod q_1$ if $\gcd(t,q_1)=1$, else $u(t)=1$.
+  \begin{itemize}
+    \item If $n \equiv 1 \pmod{q_0}$: then $\gcd(n,q_0)=1$, hence $\gcd(-n,q_1)=1$ (same prime factors), so $u(-n) \equiv -1 \pmod{q_0}$. Multiplying $\Phi_a = \{t\equiv 1\bmod q_0\}$ by the unit $u(-n)$ maps $\Phi_a$ bijectively onto $\{t\equiv -1\bmod q_0\}$. Exactly $B$ images hit $\Phi_b$ ($\kappa = a/x$, term $v_x(n)$) and $A - B$ miss $\Phi_b$ ($\kappa = a/x_1$, term $v_{x_1}(n)$), giving $A v_{x_1}(n) + B(v_x(n) - v_{x_1}(n))$.
+    \item If $n \not\equiv 1 \pmod{q_0}$: either $\gcd(n,q_1)=1$ (so $u(-n)\tau \equiv -n \not\equiv -1 \pmod{q_0}$) or $\gcd(n,q_1)>1$ (so $u(-n)\tau = \tau \equiv 1 \not\equiv -1 \pmod{q_0}$ since $q_0 > 2$). Thus $u(-n)\Phi_a \cap \Phi_b = \emptyset$ and all $A$ terms give $v_{x_1}(n)$.
+  \end{itemize}
+  \item \emph{Exact main-term cancellation:} Summing over $n \le a$ and using $\sum_{n\le a}\lambda_{d,q}(n)v_z(n) = a[R_{d,q}(z) + \frac{\log z}{\varphi(q)} + c_{d,q}]$ (since $a/n - a/z > 0 \iff n < z$, and the $c_{d,q_0}$ terms cancel):
+  \[
+    \sum_{\tau\in\Phi_a} S(a,\tau)
+    = a\Bigl\{B\bigl[R_{d,q_0}(x) - R_{d,q_0}(x_1)\bigr] + A R_{d,1}(x_1)\Bigr\}
+      + a\left(A\log x_1 + A c_{d,1} + \frac{B}{\varphi(q_0)}\log(x/x_1)\right).
+  \]
+  Meanwhile $\sum_{\tau\in\Phi}\log\kappa(\tau) = B\log(a/x) + (f-B)\log(a/x_1) = f\log a - f\log x_1 - B\log(x/x_1)$. Dividing by $f = A\varphi(q_0)$ yields $A C_0 = a\bigl(A\log x_1 + Ac_{d,1} + \frac{B}{\varphi(q_0)}\log(x/x_1)\bigr)$, cancelling the main term identically and proving \eqref{eq:two-cutoff}. \verified
+\end{enumerate}
+
+\subsection{Hand Check 3: Integral Lipschitz Bound, PNT Decay, and Fubini Laplace Transform}
+\textbf{Goal:} Fix odd prime $d$ and $Q \ge 1$ with $\gcd(Q,d)=1$. Put $A(t) = \sum_{n\le t}\lambda_{d,Q}(n)$ and $E(t) = A(t) - t/\varphi(Q)$. Verify the Lipschitz bound, PNT decay, Laplace transform, and residues of $F$.
+
+\begin{enumerate}
+  \item \emph{Algebraic integral identity:} Using $\frac{1}{n} - \frac{1}{y} = \int_n^y t^{-2}\,dt$ and interchanging a finite sum with an integral:
+  \[
+    R_{d,Q}(y) = \sum_{1\le n\le y}\lambda_{d,Q}(n)\int_n^y t^{-2}\,dt - \int_1^y\frac{t}{\varphi(Q)}t^{-2}\,dt - c_{d,Q}
+               = \int_1^y E(t)t^{-2}\,dt - c_{d,Q} \qquad (\forall y \ge 1).
+  \]
+  \item \emph{Universal Lipschitz and rounding bounds (no PNT needed):} For $1 \le t < 2$, $A(t) = 0$; for $t \ge 2$, $\lambda_{d,Q}(n) \le 2\Lambda(n) \le 2\log t$ over $\lfloor t\rfloor - 1 < t$ integers gives $0 \le A(t) \le 2t\log t$. Since $0 \le t/\varphi(Q) \le t$ and $2\log(2t) \ge 2\log 2 \approx 1.386 > 1$, we have $|E(t)| \le \max(2t\log t, t) \le 2t\log(2t)$ for all $t \ge 1$. Therefore, for \emph{all} real $1 \le u \le v$,
+  \[
+    \bigl|R_{d,Q}(v) - R_{d,Q}(u)\bigr| = \left|\int_u^v E(t)t^{-2}\,dt\right| \le \int_u^v \frac{2\log(2t)}{t}\,dt \le \frac{2\log(2v)}{u}(v - u).
+  \]
+  At $y \ge 2$ and $u = \lfloor y\rfloor \ge y/2$, $y - u < 1$ gives $|R_{d,Q}(y) - R_{d,Q}(\lfloor y\rfloor)| \le \frac{4\log(2y)}{y}$.
+  \item \emph{PNT decay:} By PNT in progressions~\cite[Cor.~11.19]{mv} (the $Q = O(1)$ special case of Siegel--Walfisz), $|E(t)| \le C_1 t e^{-c_0\sqrt{\log t}}$ ($c_0 = c_0(d,Q) > 0$). Partial summation gives $G_{d,Q}(s) = s\int_1^\infty E(t)t^{-s-1}\,dt$ for $\Re s > 1$. Substituting $u = \sqrt{\log t}$ gives $\int_1^\infty t^{-1}e^{-c_0\sqrt{\log t}}\,dt = \int_0^\infty 2u e^{-c_0 u}\,du = 2/c_0^2 < \infty$, so dominated convergence as $s \downarrow 1$ identifies $c_{d,Q} = \int_1^\infty E(t)t^{-2}\,dt$, hence
+  \[
+    R_{d,Q}(y) = -\int_y^\infty E(t)t^{-2}\,dt,
+    \qquad
+    |R_{d,Q}(y)| \le \frac{2C_1}{c_0^2}\bigl(1 + c_0\sqrt{\log y}\bigr)e^{-c_0\sqrt{\log y}} \ll_{d,Q} e^{-c\sqrt{\log y}}
+  \]
+  for any $0 < c < c_0$. In particular $R_{d,Q}(e^v)$ is \emph{bounded} on $[0,\infty)$.
+  \item \emph{One-line Fubini Laplace transform and residues:} For $\sigma = \Re s > 1$, Tonelli gives $\int_1^\infty |E(t)|t^{-2}(\int_1^t y^{-\sigma}\,dy)\,dt \le \frac{1}{\sigma-1}\int_1^\infty |E(t)|t^{-2}\,dt < \infty$, justifying Fubini after $y = e^v$ ($e^{(1-s)v}\,dv = y^{-s}\,dy$):
+  \[
+  \begin{aligned}
+    F(s) &= \int_0^\infty R_{d,Q}(e^v)e^{(1-s)v}\,dv
+          = -\int_1^\infty E(t)t^{-2}\!\left(\int_1^t y^{-s}\,dy\right)\!dt\\
+         &= \frac{1}{s-1}\int_1^\infty E(t)\bigl(t^{-s-1}-t^{-2}\bigr)\,dt
+          = \frac{G_{d,Q}(s)/s - c_{d,Q}}{s-1}.
+  \end{aligned}
+  \]
+  Since $G_{d,Q}(1) = c_{d,Q}$ and $D_\psi, D_{\psi\chi_d} \ne 0$ on $\Re s \ge 1$ (Hadamard--dlVP), $F$ is holomorphic on $\Re s \ge 1$. At $z \ne 1$ with $\Re z > 0$, $\Res_{s=z} G_{d,Q} = (n_{Q,d}(z)-n_Q(z))/\varphi(Q)$ divided by $z(z-1) = -z(1-z)$ gives
+  \begin{equation}\label{eq:F-res}
+    \Res_{s=z} F(s) = \frac{n_Q(z) - n_{Q,d}(z)}{\varphi(Q)\, z(1-z)}. \tag*{\verified}
+  \end{equation}
+\end{enumerate}
+
+\subsection{Hand Check 4: Admissible Data, Behrend's Sphere, and Level Primes}
+\textbf{Goal:} For permissible $(q_0,d)$, $0 < \epsilon_0 < 1/100$, and large integer $x$, verify the construction of $\Phi_b, b, p_0, p_1, N$ and every upstream \texttt{New.Data} inequality.
+
+\begin{enumerate}
+  \item \emph{Size of $b$ and $L$:} From $m = 2^u < 2\sqrt{x}$, we have $s = 22u \le 11\log_2 x + 22 \le 32\log x$, $\ell_0 \le 81s \le 2592\log x$, and $o = m^{22} < 2^{22}x^{11}$, so $q_1 = 3q_0\ell_0 o = O_{q_0}(x^{11}\log x)$ and $q_1 x_1 \le q_1 e^W = o(e^{W^6})$. Thus the least multiple $b$ of $q_1 x_1$ above $e^{W^6}$ satisfies $e^{W^6} < b < 2e^{W^6}$, giving $x^{\epsilon_0} = W^6 < L < x^{\epsilon_0} + 1$.
+  \item \emph{Behrend's sphere of digits:} Set $n = \lceil 23/\epsilon_0\rceil \ge 2300$ and $H = \lfloor o^{1/n}/(2\ell_0)\rfloor$. Then $(2\ell_0 H)^n \le o$ holds identically; since $o = m^{22} \in [x^{11}, 2^{22}x^{11})$ and $\ell_0 = O(\log x)$, eventually $H \ge 1$ and $o^{1/n}/(2\ell_0) < H + 1 \le 2H$, giving $o < (4\ell_0)^n H^n$ and $H^2 \le o^{2/n} < 2^{44/n}x^{22/n} \le 2^{44/n}x^{\frac{22}{23}\epsilon_0}$.
+
+  Map $\mathbf{w} \in \{0,\dots,H-1\}^n$ injectively into $[0,o)$ by $e(\mathbf{w}) = \sum_{t=0}^{n-1} w_t(2\ell_0 H)^t$. Since $\|\mathbf{w}\|^2 \in \{0,\dots,n(H-1)^2\}$ takes $n(H-1)^2 + 1 \le nH^2$ values (as $n(2H-1)-1 \ge 0$), pigeonhole yields a sphere $E_0 \subset [0,o)$ of squared radius $R_0$ with $|E_0| \ge H^n/(nH^2)$. If $(c+c')e(\mathbf{w}_2) \equiv c e(\mathbf{w}_1) + c' e(\mathbf{w}_3) \pmod o$ with integers $c,c' > 0$ and $c+c' \le 2\ell_0$, every digit on both sides is $\le 2\ell_0(H-1) < 2\ell_0 H$ (no carries) and both sides are $< (2\ell_0 H)^n \le o$, forcing exact digit equality $\mathbf{w}_2 = \lambda\mathbf{w}_1 + (1-\lambda)\mathbf{w}_3$ ($\lambda = \frac{c}{c+c'} \in (0,1)$). Expanding
+  \[
+    R_0 = \|\lambda\mathbf{w}_1 + (1-\lambda)\mathbf{w}_3\|^2
+        = \lambda\|\mathbf{w}_1\|^2 + (1-\lambda)\|\mathbf{w}_3\|^2 - \lambda(1-\lambda)\|\mathbf{w}_1 - \mathbf{w}_3\|^2
+        = R_0 - \lambda(1-\lambda)\|\mathbf{w}_1 - \mathbf{w}_3\|^2
+  \]
+  forces $\mathbf{w}_1 = \mathbf{w}_3 = \mathbf{w}_2$ and $e_1 = e_2 = e_3$.
+  \item \emph{Order of $g = 1 + 3\ell_0 q_0$ and density of $\Phi_b$:} Let $v_0 = v_2(q_0) \ge 4$. Induction on $i$: $g^{2^{i+1}} - 1 = (g^{2^i} - 1)(g^{2^i} + 1)$ with $g^{2^i} \equiv 1 \pmod{16} \implies v_2(g^{2^i} + 1) = 1$, so $v_2(g^{2^i} - 1) = v_0 + i$. Hence $\ord_{2^{s+v_0}}(g) = 2^s = o$ (and $2^{s+v_0} \mid q_1$). Thus $\Phi_b = \{-g^e \bmod q_1 : e \in E_0\}$ has $B = |E_0|$ distinct elements in $\{t\equiv -1\bmod q_0\}$ satisfying, for sufficiently large $x$ (since $3\ell_0 n(4\ell_0)^n = O_{\epsilon_0}((\log x)^{n+1}) = o_{\epsilon_0}(x^{\epsilon_0/23})$),
+  \[
+    A = 3\ell_0 o < 3\ell_0(4\ell_0)^n H^n \le B\cdot 3\ell_0 n(4\ell_0)^n o^{2/n} \le B x^{\epsilon_0} = B W^6 < BL.
+  \]
+  \item \emph{Sparsity for $p \le 5kr$ and $0 < i < j < \ell_0$:} Suppose $\tau/\sigma \equiv \pm p^i$ and $\rho/\sigma \equiv \pm p^j$ modulo the prime-to-$p$ part of $q_1$ for $\sigma = -g^{e_1}, \tau = -g^{e_2}, \rho = -g^{e_3}$.
+  \begin{itemize}
+    \item \emph{Odd $p$:} Squaring and cross-raising modulo $2^{s+v_0}$ gives $g^{2je_2} \equiv g^{2(j-i)e_1 + 2ie_3}$, so $2je_2 \equiv 2(j-i)e_1 + 2ie_3 \pmod o$. With $c = 2(j-i)$, $c' = 2i$, $c+c' = 2j < 2\ell_0$, Behrend forces $e_1 = e_2 = e_3$, so $p^{2i} \equiv 1 \pmod{2^{s+1}}$. By lifting-the-exponent (as $4 \mid p^2-1$), $v_2(p^{2i}-1) = v_2(p-1) + v_2(p+1) + v_2(i)$; since one of $p\pm 1$ is $2 \bmod 4$, $2^{s+1} \le 2(p+1)i \implies 2^s \le i(p+1) < \ell_0(5kr+1) = O(x^{10}\log x) < x^{11} \le o$, contradiction.
+    \item \emph{$p = 2$:} Modulo $3\ell_0$ (dividing the odd part of $q_1$), every element of $\Phi_b$ is $-1$, so $\pm 2^i \equiv 1 \implies 4^i \equiv 1 \pmod{3\ell_0}$. Write $\ell_0 = 3^t$; LTE at $3$ gives $v_3(4^i - 1) = 1 + v_3(i)$, forcing $\ell_0 \mid i$, contradicting $0 < i < \ell_0$.
+  \end{itemize}
+  \item \emph{Level primes $p_0, p_1, N$ via Siegel--Walfisz ($\psi$-form):} Pick fixed $C(q_0,d,\epsilon_0) \ge 1$ with $q_2^2 \le W^C$ and $24mL \le W^C$ eventually. For any $Q \le W^C$ and $U \in [W, W^C]$ (so $Q \le U^C = (\log e^U)^C$), Siegel--Walfisz~\cite[Cor.~11.19]{mv} at $e^U, e^{U+W}$ gives $\psi(e^{U+W}; Q, 1) - \psi(e^U; Q, 1) = \frac{e^{U+W} - e^U}{\varphi(Q)} + O_C(e^{U+W}e^{-c_C\sqrt{U+W}})$. For $W \ge \log 2$, the main term is $\ge \frac{1}{2}e^{U+W}W^{-C}$, uniformly beating both $O_C(e^{U+W}e^{-c_C\sqrt{W}})$ and all proper prime powers $p^k \le e^{U+W}$ ($k \ge 2$), bounded by $2e^{(U+W)/2}(U+W)^2$; hence every half-open interval $(e^U, e^{U+W}]$ contains a prime $p \equiv 1 \pmod Q$. Placing $h_K + 1$ disjoint half-open windows $(10L + (j-1)W,\, 10L + jW] \subset [10L, 11L]$ (length $L > W^6$) gives $h_K+1$ distinct primes $\equiv 1 \pmod{q_2^2}$ in $[b^{10}, b^{11}]$. Because $4d \mid q_2$, $\bigl(\frac{-d}{p}\bigr) = \bigl(\frac{-1}{p}\bigr)\bigl(\frac{p}{d}\bigr) = 1$, so all split in $K$; pigeonholing prime ideals above them into the $h_K$ ideal classes gives $\mathfrak p_0\bar{\mathfrak p}_1 = (\alpha)$ with $\alpha\bar\alpha = M = p_0 p_1$. Next, $\gcd(\mathrm{disc}(K),\mathrm{disc}(\QQ(\zeta_{q_1}))) = \gcd(d,q_1) = 1$ gives $1 \le \rd_E \le d^{1/2} q_1 \le q_1 d \le b$, and $\kappa(\tau) \in [b^{1/2}, b]$ gives $\frac{1}{2}mL \le V_* \le 24mL$. One more Siegel--Walfisz call at $U = V_*$ gives $N \equiv 1 \pmod{q_2^2}$ with $\log N \in (V_*, V_* + W] \subset [V_*, V_* + \sqrt{L}]$; since $N \equiv 1 \pmod 4$, Fermat's two-square theorem writes $N = \beta\bar\beta$ with $\beta \in \ZZ[i] \subset \OO_E$.
+  \item \emph{Upstream \texttt{New.Data} inequalities:} $W - \log 2 \le \log x_1 \le W$ and $W^6 < L < W^6 + 1$ give $10^6\log x \le \log x_1$, $10^6\log x_1 \le L$, $(\log x_1)^6 \le L$, and $L^{100} \le x$ (as $100\epsilon_0 < 1$) for large $x$, with integer $\kappa(\tau)$ from $q_1 x_1 \mid b$. \verified
+\end{enumerate}
+
+\subsection{Hand Check 5: The One-Sided Landau Criterion}
+\textbf{Goal:} Given bounded measurable $E\colon [0,\infty) \to \RR$ ($|E| \le C$) whose Laplace transform $F(s) = \int_0^\infty E(v)e^{(1-s)v}\,dv$ ($\Re s > 1$) continues meromorphically to $\Re s > 0$ with at most simple poles, $\beta \in (0,1)$, $E(v) \le e^{(\beta-1)v}$ for $v \ge v_0$, and $\Re\Res_{s=u} F(s) \ge 0$ for real $u > \beta$, prove $F$ is holomorphic on $\Re s > \beta$.
+
+\begin{enumerate}
+  \item \emph{Nonnegative measure:} Set $K = \max(1, C e^{(1-\beta)v_0})$. Then $E(v)e^v \le K e^{\beta v}$ for \emph{all} $v \ge 0$ (on $[0, v_0]$ via $|E(v)| \le C$; on $[v_0,\infty)$ via $K \ge 1$), so $d\mu(v) = (K e^{\beta v} - E(v)e^v)\,dv \ge 0$.
+  \item \emph{Convergence on $\Re s > 1$:} Since $\beta < 1$, for $\Re s > 1$ both $e^{(\beta - \Re s)v}$ and $e^{(1 - \Re s)v}$ are integrable, so $P(s) = \int_0^\infty e^{-sv}\,d\mu(v) = \frac{K}{s-\beta} - F(s)$ converges absolutely on $\Re s > 1$. Its abscissa of convergence satisfies $\alpha \le 1$, and by analytic continuation $P(s) = \frac{K}{s-\beta} - F(s)$ is holomorphic on $\Re s > \max(\alpha, 0)$.
+  \item \emph{Contradiction if $\alpha > \beta$:} Then $\alpha \in (\beta, 1] \subset (0,\infty)$, so $P$ has at most a simple pole at $\alpha$. Positivity of $P(u)$ for real $u > \alpha$ forces $\Res_{s=\alpha} P(s) = \lim_{u\downarrow\alpha}(u-\alpha)P(u) \in \RR_{\ge 0}$, while $\Re\Res_{s=\alpha} P(s) = -\Re\Res_{s=\alpha} F(s) \le 0$. Thus $\Res_{s=\alpha} P(s) = 0$ and $P$ is holomorphic at $\alpha$. Pick $r > 0$ so $P$ is holomorphic on $|s-\alpha| < 3r$ and set $u = \alpha + r/2$. Since $|s-u| \le r$ lies inside $|s-\alpha| < 3r$, the Taylor series converges at $u - r = \alpha - r/2$, and $(-1)^k P^{(k)}(u) = \int_0^\infty v^k e^{-uv}\,d\mu(v) \ge 0$. By monotone convergence (all terms $\ge 0$),
+  \[
+    \infty > \sum_{k=0}^\infty \frac{r^k}{k!}(-1)^k P^{(k)}(u)
+           = \int_0^\infty \sum_{k=0}^\infty \frac{(rv)^k}{k!} e^{-uv}\,d\mu(v)
+           = \int_0^\infty e^{-(\alpha - r/2)v}\,d\mu(v),
+  \]
+  contradicting the definition of $\alpha$. Hence $\alpha \le \beta$ and $F(s) = K/(s-\beta) - P(s)$ is holomorphic on $\Re s > \beta$. \verified
+\end{enumerate}
+
+\subsection{Hand Check 6: Zero-Free Box for a Quadratic Twist and Final Deduction of GRH}
+\textbf{Goal:} Given $8 \mid Q$, unit class $a_0 \equiv 7 \pmod 8$, $H \ge 0$, and $1/2 < \beta < 1$, prove infinitely many primes $d \equiv a_0 \pmod Q$ satisfy $L(s,\xi\chi_d) \ne 0$ for all $\xi \bmod Q$ on $\Re s \ge \beta$, $|\Im s| \le H$, and deduce GRH and RH from $m\Tot_D \le faL^5$.
+
+\begin{enumerate}
+  \item \emph{Mellin and Poisson rescaling:} Set $\delta = (\beta - 1/2)/9$, $w_j(y) = y^j e^{-\pi y^2}$, $G_j(s) = \frac{1}{2}\pi^{-(s+j)/2}\Gamma((s+j)/2)$, $\theta_{j,c}(u) = u^{1/2}\sum_{n\ge 1} c(n)w_j(nu)$, and $J_j(c,T) = \int_{1/T}^\infty (|\theta_{j,c}(u)| + |\theta_{j,\mu c}(u)|)\frac{du}{u}$. Substituting $t = \pi n^2 u^2$ ($\frac{du}{u} = \frac{1}{2}\frac{dt}{t}$) gives $\int_0^\infty u^{1/2}w_j(nu)u^{s-1/2}\frac{du}{u} = G_j(s)n^{-s}$. For primitive nonprincipal $\chi$ of conductor $q$ and parity $j$, setting $t = qu^2$ in the classical theta transformation gives $\theta_{j,\chi}(u) = \varepsilon_\chi \theta_{j,\bar\chi}(1/(qu))$ ($|\varepsilon_\chi| = 1$, for both $j=0$ and $j=1$), so $|\theta_{j,\chi}(u)| = |\theta_{j,\chi}(1/(qu))|$.
+  \item \emph{Zero detection via Hadamard three-lines:} Splitting at $u = q^{-1/2}$ bounds $G_j(s)L(s,\chi)$ on $\frac{1}{2}\le\Re s\le 2$ (with $|G_j L| \le 2J(\chi,T)$ on $\Re s = 1/2$ for $T \ge \sqrt{q}$); $M_T(s) = \int_{1/T}^\infty \theta_{j,\mu\chi}(u)u^{s-1/2}\frac{du}{u}$ is bounded on the strip (with $|M_T| \le J(\chi,T)$ on $\Re s = 1/2$); and $G_j$ decays exponentially in $|\Im s|$. Thus $F_T(s) = G_j(s)L(s,\chi)M_T(s) - G_j(s)^2$ is bounded and holomorphic on $\frac{1}{2}\le\Re s\le 2$. On $\Re s = 2$, $|\theta_{j,\mu\chi}(u)| \ll u^{-1/2}$ for $u \le 1$ gives truncation error $\int_0^{1/T} O(u^{-1/2})u^{3/2}\frac{du}{u} = O(T^{-1})$, so $|F_T(2+it)| \ll T^{-1}$. If $J(\chi,T) \le T^{2\delta}$, then $|F_T(\frac{1}{2}+it)| \ll T^{4\delta}$; on $\beta \le \Re s \le 2$, $\omega = (\Re s - \frac{1}{2})/\frac{3}{2} \ge 6\delta$ gives $|F_T(s)| \ll T^{4\delta(1-\omega)-\omega} \le T^{-2\delta}$. Yet at a zero in $[\beta,2]\times[-H,H]$, $|F_T(s)| = |G_j(s)|^2 \ge c(\beta,H) > 0$. Hence any zero in the box forces $J(\chi,T) > T^{2\delta}$ for $T \ge T_0(\delta,H)$.
+  \item \emph{Second moment over Jacobi symbols:} Write $n^\circ$ for the odd part of $n$ and $b_v(n) = \bigl(\frac{-v}{n^\circ}\bigr)$ (completely multiplicative in $n$, so $b_v(n)b_v(m) = b_v(nm)$). For $|\alpha(n)| \le 1$ and $u \ge 1/T$:
+  \begin{itemize}
+    \item \emph{Square $(nm)^\circ$:} $v$-sum $\le T^2$; $|w_j(y)| \ll_\delta y^{-1/2-\delta}$ gives $O_\delta(T^2 u^{-2\delta}(nm)^{-1/2-\delta})$, summable via $n = 2^h t k^2$, $m = 2^i t l^2$.
+    \item \emph{Nonsquare $D = (nm)^\circ$:} $v \mapsto b_v(nm)$ is $\pm 1$ times a nonprincipal character mod $D$. Reducing via M\"obius inversion to its inducing primitive character $\chi^* \bmod D^*$ ($D^* \mid D$, $D^* > 1$) and applying P\'olya--Vinogradov bounds the $v$-sum by $O\bigl(2^{\omega(D/D^*)}\sqrt{D^*}\log D^*\bigr)$. Because $D/D^*$ is odd, $\frac{2^{\omega(D/D^*)}}{\sqrt{D/D^*}} = \prod_{p^a\parallel (D/D^*)} \frac{2}{p^{a/2}} \le \frac{2}{\sqrt{3}} < 2$, giving $O(\sqrt{D}\log D) = O_\delta((nm)^{1/2+\delta/2})$. Using $|w_j(y)| \ll_\delta y^{-3/2-\delta}$ and $u^{-2} \le T^2$ gives $O_\delta(T^2 u^{-2\delta}(nm)^{-1-\delta/2})$, summable ($\zeta(1+\delta/2)^2 < \infty$).
+  \end{itemize}
+  Cauchy--Schwarz in $v$ gives $\sum_{v\le T^2}|\theta_{j,\alpha b_v}(u)| \ll_\delta T^2 u^{-\delta}$, same for $\mu\alpha$; integrating $\int_{1/T}^\infty u^{-\delta-1}\,du = T^\delta/\delta$ gives $\sum_{v\le T^2} J_j(\alpha b_v, T) \ll_\delta T^{2+\delta}$.
+  \item \emph{Counting exceptional primes \& deducing GRH:} For prime $d \equiv a_0 \pmod Q$ ($d \equiv 7 \pmod 8$), quadratic reciprocity gives $\chi_d(n) = b_d(n)$ for all $n \ge 1$ (including $n=2$ since $\chi_d(2) = 1$). Taking $T = \sqrt{QX}$ for $d \le X$ and summing over the $\varphi(Q)$ characters $\xi \bmod Q$ bounds exceptional primes $d \le X$ by $O_{Q,H,\delta}(T^{2-\delta}) = O_{Q,H,\delta}(X^{1-\delta/2})$, whereas~\cite[Cor.~11.19]{mv} gives $\theta(X;Q,a_0) \sim X/\varphi(Q)$ (after subtracting proper prime powers $O(\sqrt{X}\log^2 X)$) and hence at least $\theta(X;Q,a_0)/\log X \sim X/(\varphi(Q)\log X)$ candidates, leaving infinitely many good $d$.
+
+  Finally, from $m\Tot_D \le faL^5$ and Checks~2--3, for any permissible $(q_0,d)$ and $\varepsilon > 0$ (taking $6\epsilon_0 < \varepsilon$), we obtain $R_{d,q_0}(y) \le y^{-1/2+\varepsilon}$ for all large real $y$. If $L(\rho,\chi) = 0$ ($\chi \bmod q$, $1/2 < \beta < \Re\rho < 1$), set $Q = 18480q$ and choose good $d \equiv Q/2 - 1 \pmod Q$ for $H = |\Im\rho|$. Then $(Q,d)$ is permissible, and taking $\varepsilon = \beta - 1/2 > 0$ gives $R_{d,Q}(e^v) \le e^{(\beta-1)v}$ eventually (bounded on $[0,\infty)$), with $\Res_{s=u} F(s) \ge 0$ for all real $u > \beta$. Check~5 makes $F$ holomorphic on $\Re s > \beta$, so $\Res_{s=\rho} F(s) = 0$; since $n_{Q,d}(\rho) = 0$, \eqref{eq:F-res} forces $n_Q(\rho) = 0$, contradicting that the character induced from $\chi$ at level $Q$ retains the zero at $\rho$. The primitive functional equation excludes $0 < \Re s < 1/2$, and $q = 1$ gives RH. \verified
+\end{enumerate}
+
+%======================================================================
+\section{Pen-and-Paper Hand Workout II: The Determinant Engine (Checks 7--9)}\label{sec:hand-engine}
+%======================================================================
+
+\subsection{Abstract spaces, signed height calculus, and Oracles A--D}
+
+Let $S \subseteq X$ be the ramified and full complex source spaces ($0 < d_S \le d_X$, $d_X - d_S \le b^{-8}d_X$) and $Y_T = Q_T Y \subseteq Y$ the good target space (dimension $d_T$), with finite group $G$ acting unitarily via $\rho$ commuting with the orthogonal projector $Q_T$, scaled Poincar\'e map $\Pi\colon X \to Y$, and translates $P_g \propto Q_T\rho(g)\Pi|_S$. For each prime $\ell$ and isomorphism $\iota\colon \CC \xrightarrow{\sim} \overline{\QQ}_\ell$, write $|z|_\iota = |\iota(z)|_\ell$, $\OO_\iota = \{z : |z|_\iota \le 1\}$, and $\bar\iota = \iota\circ\mathrm{conj}$. For each $m$-fold twist $\vartheta$ allowed at $\ell$, $\Theta_\vartheta\colon Y_T \to Y_{m,\vartheta}$ is \emph{injective} (so $Z(\vartheta) = \det(\Theta_\vartheta^*\Theta_\vartheta) > 0$) with lattices $\mathcal L_{\vartheta,\iota}$ obeying the local pairing law $u \in \mathcal L_{\vartheta,\bar\iota},\, v \in \mathcal L_{\vartheta,\iota} \implies |\langle u,v\rangle|_\iota \le 1$; at $\vartheta = 1$, a rational positive-definite $G_\cl$ and conjugate vectors $v_\sigma(z)$ satisfy $N_\sigma(z) = v_\sigma(z)^* G_\cl v_\sigma(z)$ and $\sigma\langle\Theta_1 z_1,\Theta_1 z_2\rangle = v_{\sigma'}(z_1)^* G_\cl v_\sigma(z_2)$ ($\sigma' = \mathrm{conj}\circ\sigma\circ\mathrm{conj}$).
+
+Recall the three metrics: $\operatorname{IndexLe}(y,\Delta)$ provides $e_\ell \ge 0$ ($\sum_{\ell\in F} e_\ell\log\ell \le \Delta$) and $\OO_\iota$-matrices $U_\iota$ with $|\det U_\iota|_\iota \ge \ell^{-e_\ell}$ clearing $\Theta_\vartheta y$ uniformly over allowed twists $\vartheta$; $\operatorname{CovolumeLe}(y,c)$ bounds every positive conjugate Gram determinant by $e^c$; and $\htf(u) \le C$ (a \emph{height budget} $C$) provides one $h \in \CC^\times$, $\alpha \in \RR$, and $h_\ell \ge 0$ with $|\sigma h| \le e^\alpha$, $|h u_\iota|_\iota \le \ell^{h_\ell}$, and $\alpha + \sum_{\ell\in F} h_\ell\log\ell \le C$ for every finite $F$. Throughout, $|\gamma|^2$ denotes $\gamma\bar\gamma \in \CC$, so $\iota(|\gamma|^2) = \iota(\gamma)\bar\iota(\gamma)$.
+
+\begin{oracle}[Short forms and uniform index; Input~\textbf{A}]\label{ora:A}
+There is an integral set $\mathcal I \subset S$ such that $\mathcal S = \{\phi \in \mathcal I : N_\sigma(P_g\phi) \le \exp(H - m\Tot_D + V)\ \forall g,\sigma\}$ spans $S$, and any family $y_i = P_{g_i}\phi_i$ ($g_i \in t$, $\phi_i \in \mathcal I$) satisfies $\operatorname{IndexLe}(y, 2|t|d_S U)$~\leanref{src/New/Reduction/ShortAndEnough.lean\#L254}{(Lean)}.
+\end{oracle}
+
+\begin{oracle}[Two Hilbert--Schmidt spreading moments; Input~\textbf{B}]\label{ora:B}
+For every $Z \subseteq X$, $\|Q_T\Pi\pr_Z\|_\HS^2 \ge \dim Z - 5b^{-4}d_X$, and $d_T\sum_{g\in G}\|\Pi^*\rho(g)\Pi\|_\HS^2 \le |G|(1 + 9/b^4)d_X^2$~\leanref{src/New/Spanning/SecondMoment/SpanningTheorem.lean\#L253}{(Lean)}.
+\end{oracle}
+
+\begin{oracle}[Twisted chain determinant height; Input~\textbf{C}, part 1]\label{ora:C}
+For each $(\ell,\iota)$, there is an allowed twist $\vartheta_\iota$ (from the single-lift common family) with $\htf\bigl(Z(1)/Z(\vartheta_\iota)\bigr) \le d_T(b + V - H)$~\leanref{src/New/Determinant/Twist/LongForms.lean\#L180}{(Lean)}.
+\end{oracle}
+
+\begin{oracle}[Auxiliary spanning completion; Input~\textbf{C}, part 2]\label{ora:D}
+With $C_{\aux} = 2x_1^2 b^2$, there are a spanning set $\mathcal Z \subset Y_T$ and nonzero scalars $\gamma(\vartheta)$ ($\gamma(1) = 1$) such that $\gamma(\vartheta)\Theta_\vartheta z \in \mathcal L_{\vartheta,\iota}$ (all $\vartheta$ allowed at $\ell$), $N_\sigma(z) \le \exp(C_{\aux})$, and $\htf(|\gamma(\vartheta_\iota)|^{-2}) \le b$ on the same twists $\vartheta_\iota$ as Oracle~\ref{ora:C}~\leanref{src/New/Determinant/Twist/LongForms.lean\#L59}{(Lean)}.
+\end{oracle}
+
+\subsection{Hand Check 7: \texorpdfstring{$H \ge 0$}{H >= 0}, Signed-Height Product Formula, and Shifted Geometric Decay}
+\textbf{Goal:} Verify $H \ge 0$, prove $\htf(1) \le C \implies C \ge 0$, and verify shifted geometric decay for every $b \ge 2$ and $\delta \in [10/b^4, 1)$.
+
+\begin{enumerate}
+  \item \emph{Nonnegativity of $H$:} Recall $H = mk\sum_{\tau\in\Phi}(j(\kappa(\tau)) - S(\kappa(\tau),\tau))$. Summing $\sum_{n\mid k}\Lambda(n) = \log k$ over $k \le h$ gives $\sum_{n\le h}\Lambda(n)\lfloor h/n\rfloor = \log(h!)$. Since $\lfloor h/n\rfloor \ge h/(2n)$ for $1 \le n \le h$, we have $\sum_{n\le h}\Lambda(n)/n \le \frac{2}{h}\log(h!) \le 2\log h$. At $y = \kappa(\tau) \le a$, only $n \le x_1$ contributes (as $\kappa \ge a/x_1 \ge y/x_1$), so $0 \le S(y,\tau) \le 2y\sum_{n\le x_1}\Lambda(n)/n \le 4y\log x_1 \le yL$. Meanwhile $M \ge b^{20}$ and $\log\Omega = \log(2\pi/\rd_E) - 1 - c_{d,1} \le O_d(1) \le L$ give $j(y) = \log(y!) + y\log(M/\Omega) \ge 19yL \ge S(y,\tau)$, hence $H \ge 0$.
+  \item \emph{Product Formula for signed heights:} Multiplying families multiplies witnesses and adds budgets. If $(h, \alpha, h_\ell)$ witnesses $\htf(1) \le C$, then $h$ is algebraic over $\QQ$: if $h$ were transcendental, extending $\{h\}$ to a transcendence basis of $\CC/\QQ$ and sending $h \mapsto h + j$ ($j \in \ZZ$) would extend to $\sigma_j \in \operatorname{Aut}(\CC)$ with $|\sigma_j h| = |h+j| \to \infty$, contradicting $|\sigma_j h| \le e^\alpha$. Put $F_h = \QQ(h)$, $d_h = [F_h:\QQ]$, and $R = N_{F_h/\QQ}(h) \in \QQ^\times$. Every embedding $F_h \hookrightarrow \CC$ extends to $\sigma \in \operatorname{Aut}(\CC)$, and every embedding $F_h \hookrightarrow \overline{\QQ}_\ell$ extends to $\iota\colon \CC \xrightarrow{\sim} \overline{\QQ}_\ell$, giving $\log|R| \le d_h\alpha$ and $\log|R|_\ell \le d_h h_\ell\log\ell$. Letting $F$ be the finite set of primes dividing the numerator or denominator of $R$, unique factorization in $\QQ^\times$ ($|R|\prod_{\ell\in F}|R|_\ell = 1$) gives $0 \le d_h(\alpha + \sum_{\ell\in F} h_\ell\log\ell) \le d_h C$, so $C \ge 0$.
+  \item \emph{Shifted geometric decay (all edge cases, every $b \ge 2$):}
+  \begin{itemize}
+    \item Take $Z = \ker(Q_T\Pi)$ in Oracle~\ref{ora:B}: $0 \ge \dim Z - 5b^{-4}d_X$, so $d_T \ge \operatorname{rank}(Q_T\Pi) \ge (1 - 5/b^4)d_X \ge \frac{11}{16}d_X > \frac{1}{2}d_X > 0$. Thus $d_T > 0$, $d_X < 2d_T$, and $0 < 1 - \frac{d_X}{2d_T} \le e^{-d_X/(2d_T)}$.
+    \item Given $F \subseteq Y_T$ with $\alpha = \dim F/d_T$ and $R = d_T - \dim F = (1-\alpha)d_T$, set $A_g = \rho(g)\Pi\Pi^*\rho(g)^*$. Trace cyclicity gives $\langle A_g, A_h\rangle_\HS = \|\Pi^*\rho(g^{-1}h)\Pi\|_\HS^2$, whence $\|\sum_g A_g\|_\HS^2 = |G|\sum_g \|\Pi^*\rho(g)\Pi\|_\HS^2 \le \frac{|G|^2}{d_T}(1 + 9/b^4)d_X^2$. Applying Cauchy--Schwarz to $\tr(\pr_F\sum_g A_g)$ and AM--GM picks a translate $g \in G$ with $\|\pr_F\rho(g)\Pi\|_\HS^2 \le d_X\sqrt{\alpha(1+9/b^4)} \le \frac{d_X}{2}(1 + \alpha + 9/b^4)$.
+    \item On $Z = (Q_T\rho(g)\Pi)^{-1}(F)$, $Q_T\rho(g)\Pi = \pr_F\rho(g)\Pi$, so unitarity + Oracle~\ref{ora:B} give $\dim Z \le d_X(\frac{1+\alpha}{2} + \frac{19}{2b^4})$. Thus for any $\delta \in [10/b^4, 1)$, adjoining $Q_T\rho(g)\Pi(X)$ drops $R$ by
+    \[
+      \Delta R = d_X - \dim Z \ge d_X\Bigl(\frac{R}{2d_T} - \delta\Bigr) = \frac{d_X}{2d_T}(R - 2\delta d_T).
+    \]
+    \item Put $\widetilde R = R - 2\delta d_T$ and iterate from $t = \emptyset$ while $\widetilde R > \delta d_T$ ($R > 3\delta d_T$). Each step has $\Delta R > \frac{1}{2}\delta d_X > 0$ (forcing a new $g \notin t$ and strictly reducing the integer $R$) and $\widetilde R_{\mathrm{new}} \le (1 - \frac{d_X}{2d_T})\widetilde R \le e^{-d_X/(2d_T)}\widetilde R$. Stop at $k = |t|$ ($R_k \le 3\delta d_T$). If $k = 0$, $|t|d_X = 0 < 2d_T(\log(1/\delta)+1)$; if $k \ge 1$, then $\delta d_T < \widetilde R_{k-1} \le e^{-(k-1)d_X/(2d_T)}\widetilde R_0 \le e^{-(k-1)d_X/(2d_T)} d_T$, giving $(k-1)d_X < 2d_T\log(1/\delta)$, and adding $d_X < 2d_T$ yields $|t|d_X < 2d_T(\log(1/\delta) + 1)$.
+    \item Complementing $X = S \oplus C$ ($\dim C \le b^{-8}d_X$) loses at most $|t|b^{-8}d_X$ dimensions, giving missing fraction $\le 3\delta + 2b^{-8}(\log(1/\delta)+1)$. At $\delta = 10/b^4$: $\log(b^4/10)+1 = 4L + 1 - \log 10 < 4L$, so $|t|d_X < 8d_T L$, and $b^4 - 8\log b$ is positive at $b = 2$ ($16 - 5.55 > 0$) with derivative $4b^3 - 8/b > 0$, so $8b^{-8}L \le b^{-4}$ and $n'/d_T \le 31/b^4$ for \emph{all} $b \ge 2$. \verified
+  \end{itemize}
+\end{enumerate}
+
+\subsection{Hand Check 8: Four-Factor Completion and Master Cancellation (\texorpdfstring{$36V$ and $11V$}{36V and 11V})}
+\textbf{Goal:} Derive the completion inequality from the four-factor identity and execute Master Cancellation at both $\delta = 10/b^4$ ($m\Tot_D \le 36V$) and $\delta = 1/(x_1^2 b)$ ($m\Tot_D \le 11V$).
+
+The integer model from the Chebyshev example explains the sign in this check. If
+$\prod_p p^{g_p}$ divides a nonzero integer $D$, its cofactor has absolute value at least one,
+so $\log|D|-\sum_p g_p\log p\ge0$. The product formula plays this role for the Gram
+determinant. The same ordered basis must enter both estimates. Changing just the numerator
+basis by $B$ multiplies the ratio by $|\det B|^2$. Using the same columns cancels the
+basis factor, and the period formula matches the archimedean main term to the finite one.%
+~\cite[\S2.1]{axiom-tr}~\cite[Lemma~25.1]{liu-tr}
+
+\begin{enumerate}
+  \item \emph{Four-factor completion:} Extend independent $y = (y_1,\dots,y_n)$ to a basis $w$ of $Y_T$ using $n' = d_T - n$ vectors from Oracle~\ref{ora:D}. In orthonormal target coordinates with basis matrix $W_0$, $\mathcal G(\vartheta) = \det\operatorname{Gram}(\Theta_\vartheta w) = Z(\vartheta)|\det W_0|^2 > 0$, so $\mathcal G(\vartheta)/\mathcal G(1) = Z(\vartheta)/Z(1)$.
+  \begin{itemize}
+    \item \emph{Archimedean witness for $\mathcal G(1)^{-1}$:} Fischer's projection inequality + Hadamard bound each positive conjugate Gram determinant by $\exp(c + n'C_{\aux})$; exterior-power Cauchy--Schwarz on $\sigma\mathcal G(1) = \det(v_{\sigma'}(w_i)^* G_\cl v_\sigma(w_j))$ gives $|\sigma\mathcal G(1)| \le \exp(c + n'C_{\aux})$. Multiplier $h = \mathcal G(1)$ gives budget $c + n'C_{\aux}$.
+    \item \emph{Finite witness for $|\gamma(\vartheta_\iota)|^{2n'}\mathcal G(\vartheta_\iota)$:} At $\iota$ above $\ell$, put $A_\iota = \operatorname{diag}(U_\iota, \gamma(\vartheta_\iota)I_{n'})$ and $A_{\bar\iota} = \operatorname{diag}(U_{\bar\iota}, \gamma(\vartheta_\iota)I_{n'})$. The local pairing law makes the mixed Gram matrix integral at $\iota$; dividing its determinant by $\overline{\det U_{\bar\iota}}\,\det U_\iota$ (with $|\overline{\det U_{\bar\iota}}|_\iota = |\det U_{\bar\iota}|_{\bar\iota} \ge \ell^{-e_\ell}$) gives $|\,|\gamma(\vartheta_\iota)|^{2n'}\mathcal G(\vartheta_\iota)\,|_\iota \le \ell^{2e_\ell}$, budget $2\Delta$ (multiplier $h = 1$).
+  \end{itemize}
+  Multiplying the four families whose product is identically $1$:
+  \begin{equation}\label{eq:four-factor}
+    1 \;=\; \underbrace{\mathcal G(1)^{-1}}_{\le\, c + n'C_{\aux}}
+      \cdot \underbrace{|\gamma(\vartheta_\iota)|^{2n'}\mathcal G(\vartheta_\iota)}_{\le\, 2\Delta}
+      \cdot \underbrace{|\gamma(\vartheta_\iota)|^{-2n'}}_{\le\, n'b}
+      \cdot \underbrace{\frac{Z(1)}{Z(\vartheta_\iota)}}_{\le\, d_T(b + V - H)},
+  \end{equation}
+  Check~7's Product Formula gives $0 \le c + 2\Delta + n'(C_{\aux}+b) + d_T(b + V - H)$. Substituting $c = n(H - m\Tot_D + V)$, $(n-d_T)H \le 0$, and $n \le d_T$ yields
+  \begin{equation}\label{eq:master-cancel}
+    nm\Tot_D \le (n - d_T)H + (n + d_T)V + 2\Delta + d_T b + n'(C_{\aux}+b)
+             \le 2d_T V + 2\Delta + d_T b + n'(C_{\aux}+b).
+  \end{equation}
+  \item \emph{Regime 1 ($\delta = 10/b^4$, pinned level $e = b$):} $|t|d_X < 8d_T L \implies \Delta = 2|t|d_S U \le 16d_T V$; $n'/d_T \le 31/b^4 \implies n'(C_{\aux}+b) \le d_T(62x_1^2/b^2 + 31/b^3) \le d_T$; and $b + 1 \le V$. Thus $nm\Tot_D \le (2 + 32 + 1)d_T V = 35 d_T V$. Dividing by $n > 0$ first (sign-free!) with $n/d_T \ge 1 - 31/b^4 \ge 35/36$ gives $m\Tot_D \le \frac{35d_T}{n}V \le 36V \le faL^5$.
+  \item \emph{Regime 2 ($\delta = 1/(x_1^2 b)$, relaxed tolerance at pinned level $e = b$):} Since $x_1^{10^6} \le b$, $\delta \gg 10/b^4$ and $\log(1/\delta)+1 = L + 2\log x_1 + 1 \le 1.01L$, so $|t|d_X < 2.02 d_T L$, $2\Delta < 8.08 d_T V$, and $n'/d_T \le 3/(x_1^2 b) + 2.02 L/b^8 \le 4/(x_1^2 b)$. Hence $n'(C_{\aux}+b)/d_T \le 8b + 4/x_1^2 \le 9b$, and $10b \le \frac{10}{x^{12}L^4}V \le 0.02V$. Thus $nm\Tot_D \le 10.1 d_T V$, and dividing by $n > 0$ gives $m\Tot_D \le 11V \le faL^5$. \verified
+\end{enumerate}
+
+\subsection{Hand Check 9: Concrete Numerical Illustration of the Explicit Scale Inequalities}
+\textbf{Goal:} Plug in $(q_0, d) = (18480, 9239)$, $\epsilon_0 = 1/120$, and $x = 10^{7.2\times 10^8}$ to illustrate the explicit scale-tower, Behrend-sphere, completion, relaxed-tolerance, and polynomial-grid inequalities (note that this $x$ is \emph{not} yet an admissible \texttt{New.Data} cutoff; see below). Here $W = x^{\epsilon_0/6} = 10^{7.2\times 10^8 / 720} = 10^{10^6}$, $\log x_1 \in [10^{10^6}-\log 2,\, 10^{10^6}]$, $W^6 = 10^{6\times 10^6}$, $L = \log b \in (10^{6\times 10^6},\, 10^{6\times 10^6}+1)$, and $w = \log x \approx 1.66\times 10^9$:
+
+\begin{center}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Check} & \textbf{Explicit numerical verification} \\
+\midrule
+Scale tower (Prop.~1.4) & $10^6 w \approx 1.66\times 10^{15} \ll 10^{10^6} \approx \log x_1$; $10^6\log x_1 \approx 10^{10^6+6} \ll 10^{6\times 10^6} < L$; $(\log x_1)^6 \le 10^{6\times 10^6} < L$; $L^{100} \approx 10^{6\times 10^8} \ll 10^{7.2\times 10^8} = x$. \\
+Behrend sphere (Check~4) & $n = \lceil 23/\epsilon_0\rceil = 2760$; $\ell_0 \le 81\cdot 32w < 5\times 10^{12} \implies 3\ell_0 n(4\ell_0)^n < 10^{37000}$ and $o^{2/n} < 2^{44/2760}x^{22/2760} < 10^{5.74\times 10^6}$, so $A/B < 10^{5.78\times 10^6} \ll 10^{6\times 10^6} = W^6 < L$. \\
+Completion at $\delta = 10/b^4$ & $62x_1^2/b^2 + 31/b^3 \approx 62\exp(2\cdot 10^{10^6} - 2\cdot 10^{6\times 10^6}) \ll 1$; $36V/(faL^5) = 36/L < 10^{2 - 6\times 10^6}$. \\
+Relaxed $\delta = 1/(x_1^2 b)$ & $\log(1/\delta)+1 \approx L + 2\cdot 10^{10^6} + 1 < 1.01 L$; $10b/V \le 10x^{-12}L^{-4} < 10^{-8.6\times 10^9} \ll 0.02 \implies m\Tot_D \le 11V$. \\
+Polynomial grid $e = x^{40}$ & $e = 10^{2.88\times 10^{10}}$ gives $32400x^{38}/e = 32400\cdot 10^{-1.44\times 10^9} \ll 1$; $C_{\aux}/V \le x^{68}L^{-3}$ (independent of $b$), so $n'C_{\aux}/(d_T V) \le x^{-7}L^{-3} < 10^{-5\times 10^9} \ll \frac{1}{4w}$; index $\frac{608w}{L} \approx 10^{12 - 6\times 10^6} \ll \frac{1}{4w} \approx 1.5\times 10^{-10}$. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\noindent\emph{Scope caveat:} All explicit inequalities in the table hold with massive margin, but $x = 10^{7.2\times 10^8}$ is \emph{not} itself an admissible \texttt{New.Data} cutoff: here $\log L \approx 1.38\times 10^7$, which \emph{fails} the upstream requirement $\log L \ge 10^{12}P.\texttt{constantBound} \ge 1.848\times 10^{16}$ (since $P.\texttt{constantBound} \ge q_0 = 18480$ in \leanref{src/New/Reduction/Data/Magnitudes.lean\#L56}{\texttt{Magnitudes.lean}}), and Siegel--Walfisz's prime-existence threshold for $p_0, p_1, N$ is ineffective. Theorem~1.3 and Proposition~1.4 supply fully admissible data for sufficiently large $x$. \verified
+
+%======================================================================
+\section{Inside the Automorphic Oracles: Elementary Toy Models}\label{sec:toys}
+%======================================================================
+
+This final section unpacks the local mechanisms behind Oracles~\ref{ora:A}--\ref{ora:D} via
+pocket-calculator toy models and traces them to the pinned Lean development~\cite{sernau} and
+Adriazola's reconstruction~\cite{adriazola}.
+
+\subsection{Where the prime weight comes from (Oracle A)}
+
+In the arithmetic construction, theta expansions distinguish primes by their action on the CM
+formal group. At an inert prime the formal group has height two: Frobenius pairings connect the
+variable at $\tau$ with that at $u(-p^e)\tau$ for odd $e$, producing the weight $1 - \chi_d(p^e)$
+($2$ at odd inert powers, $1$ at $d$, $0$ elsewhere).
+
+\paragraph{A two-variable formal-series model.}
+Let $F(\varpi z_1,\varpi z_2) = W(z_1,z_2)\exp\bigl(s_0(z_1^3 z_2 + z_2^3 z_1)\bigr)$ with $v_3(\varpi) = 1/8$, $v_3(s_0) = -1/2$, and integral $W$, and lower-bound $v_3(\partial_{z_1}^a\partial_{z_2}^\kappa F(0,0))$. To contribute to bidegree $(a,\kappa)$, $j$ copies of $z_1^3 z_2$ and $k$ copies of $z_2^3 z_1$ must satisfy $3j+k \le a$ and $j+3k \le \kappa$, whence $j+k \le \min(\lfloor(a+\kappa)/4\rfloor, a, \kappa)$. The exponential gives valuation $-(j+k)/2 - v_3(j!) - v_3(k!)$; differentiation adds $v_3(a!) + v_3(\kappa!)$, and rescaling subtracts $(a+\kappa)/8$. At $(6,2)$ the lower bound is $0$ (attained when $W(0,0)$ is a unit); at $(9,1)$ and $(18,2)$ the lower bounds are $9/4$ and $9/2$ (attained by $W = 1 + z_1^6$ and $W = 1 + z_1^{12}$). The partner variable caps how much factorial valuation the exponential can cancel---the source of the positive-part shape $(a/p^e - \kappa)_+$.
+
+\paragraph{Exceptional primes and short forms.}
+At inert unramified exceptional primes, write $o_0 = \ord_{q_0}(-p)$ (when odd) and $f_p = \ord_{q_1}(p)$ (so $2o_0 = \ord_{q_0}(p) \mid f_p$, leaving residue degree $f_p$ on $E$). The grouped cycle has base $P = p^{o_0}$ and $\nu = f_p/o_0$ letters, with residue cardinality $P^\nu = p^{f_p}$~\cite[\S9.7]{adriazola}; the actual index control comes from the \leanref{src/New/UpperBound/ElementaryDivisors/ElementaryDivisorTheorem.lean}{local elementary-divisor theorem}. At the real places, the seesaw identity moves the norm estimate to definite groups, Stirling + CM period match $C_0$, $\log N$ balances the level, and the rational scalar in $P_g$ spends finite divisibility to shrink the archimedean norm~\leanref{src/New/Reduction/ShortAndEnough.lean}{(Lean)}.
+
+\begin{callout}{Toy Check 1: Cyclic Interlacing Cone Fills Exactly $1/|\mathrm{Flags}|$ ($k = 2$)}
+For $q = P^\nu$, the simplex slab $\Sigma_1 = \{(\beta_0,\beta_1) \ge 0 : \beta_0 + \beta_1 \le 1\}$ has area $\frac{1}{2}$, while the interlacing cone $\Omega \cap \Sigma_1 = \{\beta_0 \ge q\beta_1,\ \beta_0 + \beta_1 \le 1\}$ has vertices $(0,0)$, $(1,0)$, and $\bigl(\frac{q}{q+1}, \frac{1}{q+1}\bigr)$, area $\frac{1}{2(q+1)}$. Dividing gives
+\[
+  \frac{\vol(\Omega \cap \Sigma_1)}{\vol(\Sigma_1)} = \frac{1}{q + 1} = \frac{1}{|\mathbb P^1(\FF_q)|} = \frac{1}{|\mathrm{Flags}(\FF_q^2)|},
+  \qquad
+  \frac{(1 - q^{-1})^2}{2!}\!\left(\frac{1}{(1-q^{-1})^2} - \frac{1}{1 - q^{-2}}\right) = \frac{1}{q+1},
+\]
+explaining why the parahoric index $[\mathrm{GL}_k(\FF_q):\mathcal P]$ cancels cleanly against the cone volume.
+\end{callout}
+
+\subsection{Why the second moment has leading constant one (Oracle B)}
+
+\begin{proposition}[Toy second moment: Schur orthogonality gives constant $1$]\label{prop:toy-second-moment}
+Let finite $G$ act irreducibly and unitarily on $Y = \CC^{d_T}$ via $\rho$, and let $\Pi\colon \CC^{d_X} \to Y$ be an isometric embedding ($\Pi^*\Pi = I_{d_X}$). Then $d_T\sum_{g\in G}\|\Pi^*\rho(g)\Pi\|_\HS^2 = |G|\cdot 1 \cdot d_X^2$.
+\end{proposition}
+\begin{proof}
+For $A = \Pi\Pi^*$ ($\tr A = d_X$), $\overline A = |G|^{-1}\sum_g \rho(g)A\rho(g)^*$ commutes with $\rho(G)$, so Schur's lemma gives $\overline A = \frac{d_X}{d_T}I_Y$. Hence $|G|^{-1}\sum_g \|\Pi^*\rho(g)\Pi\|_\HS^2 = \tr(A\overline A) = \frac{d_X^2}{d_T}$.
+\end{proof}
+
+Automorphically, unfolding, archimedean kernel bounds, and a one-sided sieve supply Oracle~\ref{ora:B}. Because changing an integrable function at a rational point leaves its Fourier transform unchanged, pointwise summation uses \leanref{src/New/Spanning/MainTerm/GlobalSieve.lean\#L409}{kernels lower semicontinuous at the sampled points} (zero frequency as main term, absolute sum of nonzero frequencies as error; cf.~\cite[Appendix~F]{adriazola}).
+
+\begin{callout}{Toy Check 2: Why $r = 3^v$ and $9 \mid (q-1)$ Kill Reducible Orbital Integrals ($\mathrm{GL}_3(\FF_{19})$)}
+Green's cuspidal character $e_c(g)$ vanishes unless $\mathrm{charpoly}(g) = P(X)^a$ for irreducible $P$. Taking $r = 3^v$ forces $3 \mid a$ on every proper power, making $\det(g) = \det(P)^a$ automatically a cube in $\FF_q^\times$. For $r = 3$, $q = 19$, cube roots of unity are $\{1,7,11\}$ and cubes are $\{1,7,8,11,12,18\}$, so every cubic determinant twist agrees with $e_c$ on reducible $(X-\lambda)^3$ classes. Choosing an irreducible cubic $c$ with root $z$ of full order $19^3 - 1 = 6858$, the scalings $z, z^{1+2286}, z^{1+4572}$ all have full order (same prime divisors) and distinct Frobenius orbits ($1, 19, 361$ miss $2287, 4573$)~\leanref{src/New/UpperBound/Objects/LabelsAndIndexTypes.lean\#L65}{(Lean)}. Picking an auxiliary label $Q_\lambda$ absent from the $\lambda$-eigenspaces of both paired representations in the local trace identity makes $e_c - e_{Q_\lambda}$ vanish on all reducible classes while preserving traces.
+\end{callout}
+
+\begin{lemma}[Positive-type singular-minor bound]\label{lem:pos-type}
+Let $\Gamma$ be a finite group, $\pi\colon \Gamma \to \mathrm{GL}_r(\FF_q)$ a representation, and $\beta\colon \Gamma \to \RR_{\ge 0}$ of positive type ($\beta(a^{-1}b) = \langle u_a, u_b\rangle$). Let $A_0, A_1\colon \FF_q^j \to \FF_q^r$ be injective, and suppose every nonzero column in $\operatorname{im} A_0$ (under $\pi$) or $\operatorname{im} A_1$ (under $\pi^{-t}$) has stabilizer $\beta$-mass $\le M_0$. Then
+\[
+  q\sum_{\det(A_1^t\pi(g)A_0)=0}\beta(g) \le 2\sum_{g\in\Gamma}\beta(g) + q^{j+r/2} M_0.
+\]
+\end{lemma}
+\begin{proof}
+With delta basis $\delta_w$ and Fourier basis $\hat\delta_v(w) = q^{-r/2}\psi(v^t w)$ on $\ell^2(\FF_q^r)$, for nonzero $z \in \operatorname{im} A_0$, $v \in \operatorname{im} A_1$,
+\[
+  \left\|\sum_{a\in\Gamma}\delta_{\pi(a)z}\otimes u_a\right\|^2 = |\Gamma|\sum_{\pi(g)z=z}\beta(g) \le |\Gamma|M_0,
+  \qquad
+  \left\|\sum_{b\in\Gamma}\hat\delta_{\pi(b)^{-t}v}\otimes u_b\right\|^2 = |\Gamma|\sum_{\pi(g)^{-t}v=v}\beta(g) \le |\Gamma|M_0.
+\]
+Their inner product is $|\Gamma|q^{-r/2}\sum_g \psi(v^t\pi(g)z)\beta(g)$, so Cauchy--Schwarz gives $\Re\sum_g \psi(v^t\pi(g)z)\beta(g) \le q^{r/2}M_0$. For $Z_g = A_1^t\pi(g)A_0$, $\sum_{y\in\FF_q^j}\mathbb E_{x'\in\FF_q^j}\psi(y^t Z_g x') = |\ker Z_g^t| \ge q$ when $\det Z_g = 0$. Weighting by $\beta(g)$ and summing: the axes $y=0$ and $x'=0$ give $\le 2\sum_\Gamma\beta(g)$, and the $< q^{2j}$ nonzero pairs each give $\le q^{-j}q^{r/2}M_0$.
+\end{proof}
+
+\subsection{Twists, Katz sharpness, and auxiliary levels (Oracles C \& D)}
+
+\begin{lemma}[Toy congruence denominators via B\'ezout's identity]\label{lem:bezout-cong}
+If a self-adjoint operator $T$ with integral characteristic polynomial preserves an $\OO_\ell$-lattice $\mathcal L$ and a subspace $V$ (splitting orthogonally as $M = V \oplus V^\perp$ with $P_T = P_V P_{V^\perp}$ in $\OO_\ell[X]$ and resultant $R = \operatorname{Res}(P_V, P_{V^\perp})$), then $R\cdot\pr_V(\mathcal L) \subseteq \mathcal L$.
+\end{lemma}
+\begin{proof}
+Sylvester's formula gives $U, W \in \OO_\ell[X]$ with $UP_V + WP_{V^\perp} = R$; by Cayley--Hamilton, $R\,\pr_V = (WP_{V^\perp})(T)$ preserves $\mathcal L$.
+\end{proof}
+
+\paragraph{One-variable Katz sharpness model.}
+Suppose $\varphi \in z + z^2\CC_p[[z]]$ has an integral formal group law and $Y(z) = \varpi^{-1}\varphi(\varpi z)$ is integral with $Y - Y^{p^2} \equiv z \pmod{\mathfrak m}$ ($v_p(\varpi) = \rho = \frac{1}{p^2-1}$). Set $c_n = \max_{j\ge 0}|n![z^n]\varphi^j|_p\,p^{n(1/(p-1)-\rho)}$. Expanding $[z_1^n z_2^k]\varphi(z_1+z_2)^j$ via the integral group law gives $c_{n+k} \le c_n c_k$. If any $c_n < 1$, then $c_k \to 0$; Legendre's bound $v_p(k!) \le k/(p-1)$ gives $|[z^k]Y|_p \le |\varpi|_p^{-1}c_k \to 0$, making $Y \bmod \mathfrak m$ a polynomial $P$ satisfying $P - P^{p^2} = z$, impossible by degrees. Hence $c_n \ge 1$ for all $n$~\leanref{src/New/Derivatives/Sharpness/OneCurve.lean\#L330}{(\texttt{katz\_divisibility\_limit})}.
+
+\begin{callout}{Toy Check 3: Crystalline Spacing from Behrend's No-Three-in-Window Rule}
+Call a place \emph{thick} if it carries the large jump window, and call a letter a \emph{cut} if none of its next $J$ letters is thick (with $2J < \ell_0$). Each thick letter blocks an interval of $J$ preceding non-cut letters. In any consecutive run of non-cuts, consecutive blocking intervals touch or overlap; if three thick letters contributed to one run, the two gaps between them would each be $\le J$ (summing to $\le 2J < \ell_0$), forbidden by Behrend's sparsity. Thus every non-cut run has length $\le 2J$.
+\end{callout}
+
+\paragraph{Auxiliary congruence levels and complementary-rank exchange.}
+With $\mathfrak a = (\varpi_M)\OO_E$ ($\varpi_M\overline{\varpi_M} = M$), the base chain on $Y_0$ has level $\mathfrak a$, the twisted lower triangle has level $\mathfrak a Q_\vartheta$, the auxiliary triangle and definite endpoint have level $\mathfrak a^e$, and both reduce from the common grid $\mathfrak a^e Q_\vartheta$ (rank-one integer analogue: $\mathfrak a = (5)$, $e = 3$, $Q = (7)$ gives $875 \to 35, 125$, preserving prime support so units lift to units and each class mod $35$ has $25$ lifts). Transposed lifts and quantitative restriction along $Y_0 \subset Y_0 \oplus \langle 1\rangle$ surject onto base forms~\leanref{src/New/Determinant/AuxiliaryForms/FirstPath.lean\#L347}{(Lean)}, while \leanref{src/New/Determinant/Exchange/TheoremForPartners.lean\#L1051}{complementary-rank exchange} picks the partner real Schwartz vector \emph{before} the modulus and tame character, supplying a twist-independent scalar on the same twists $\vartheta_\iota$ as Oracle~\ref{ora:C} (cf.~\cite{alpoge-remark,route}).
+
+\begin{callout}{Toy Check 4: A Rational $U(1,1)$ Phase-Cancellation Matrix}
+For $U(0,1) \hookrightarrow U(1,1)$ with signature $J = \operatorname{diag}(-1,1)$, $\omega = \frac{1}{4}\bigl(\begin{smallmatrix} 5 & 3 \\ 3 & 5 \end{smallmatrix}\bigr)$ satisfies $\det\omega = 1$ and $\omega^T J\omega = J$. The diagonal entries of $\omega^{-1}\operatorname{diag}(X,0)\omega$ are $\frac{25}{16}X$ and $-\frac{9}{16}X$, so for weights $(1,-15)$ on $U(1,1)$ and $(10)$ on $U(0,1)$, $\tr(\operatorname{diag}(1,-15)\omega^{-1}\operatorname{diag}(X,0)\omega) = (\frac{25}{16} + \frac{135}{16})X = 10X$.
+\end{callout}
+
+\paragraph{Three-tier tolerance slack and the polynomial exponent $e = x^{40}$.}
+All \eqref{eq:master-cancel} requires is $n'C_{\aux}/d_T \ll V \ge x^{12}bL^4$, i.e., $\delta \ll V/C_{\aux}$:
+\begin{center}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}X l l l l@{}}
+\toprule
+\textbf{Auxiliary level} & $C_{\aux}$ & \textbf{Spreading $\delta$} & \textbf{Index $\Delta/(d_T V)$} & \textbf{Main bound} \\
+\midrule
+Pinned $e = b$ (sharpest floor) & $2x_1^2 b^2$ & $10/b^4$ & $\le 16$ & $m\Tot_D \le 36V$ \\
+Pinned $e = b$ (relaxed $\delta$) & $2x_1^2 b^2$ & $1/(x_1^2 b)$ & $\le 4.04$ & $m\Tot_D \le 11V$ \\
+Polynomial $e = x^{40}$ & $x^{80}bL$ & $\frac{1}{6}x^{-75}$ & $O((\log x)/L) = o(1)$ & $m\Tot_D \le (2 + 1/\log x)V$ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Even at $e = b$, $b^{-4}$ has huge slack ($\delta = 1/(x_1^2 b)$ already gives $11V$, as verified in Check~8). Still, because $C_{\aux} = 2x_1^2 b^2$ is \emph{quadratic} in $b$, $\Delta/d_T$ remains $O(V)$. Lowering the auxiliary exponent to $e = x^{40}$ drops $C_{\aux}$ to $x^{80}bL$---\emph{linear} in $b$, matching $V$---so $C_{\aux}/V \le x^{68}L^{-3}$ becomes independent of $b$; spreading therefore needs only polynomial accuracy $\delta = \frac{1}{6}x^{-75}$ (giving $n'C_{\aux}/(d_T V) \le x^{-7}L^{-3} = o(1)$), and the index cost drops to $o(V)$ (worked out completely in \texttt{Polynomial\_Auxiliary\_Level.tex}).
+
+\paragraph{Checking the polynomial row.}
+Set $w=\log x$. With $r\le3x^5$, $f\le x^{12}$ and $x$ sufficiently large, the
+restriction threshold satisfies $20xr^4(f+1)(3r+2)\le32400x^{38}\le e=x^{40}$.
+The common grid therefore supplies the auxiliary spanning family. The finite clearing
+integer costs at most $180x^{74}bL$ in logarithmic size. The period, dual hook and
+endpoint terms give the squared-norm bound
+\[
+ \log\|\Theta_1 y\|_\sigma^2\ \le\ [2(180x^{74}+201x^{70}+6x^{21})+600x^{21}]bL+x^{99}
+ \ \le\ x^{80}bL .
+\]
+This holds for every projected auxiliary vector $y$ and every conjugate $\sigma$, so take $C_{\aux}=x^{80}bL$
+in Check~8. With $\delta=x^{-75}/6$, Check~7 gives $n'/d_T\le x^{-75}$ and
+$\Delta/d_T\le304wU$. In \eqref{eq:master-cancel} the two extra costs then satisfy
+\[
+ \frac{2\Delta}{d_TV}\le\frac{608w}{L},\qquad
+ \frac{b+(n'/d_T)(C_{\aux}+b)}{V}
+ \le x^{-12}L^{-4}+x^{-7}L^{-3}+x^{-87}L^{-4}.
+\]
+Each is at most $1/(4w)$ eventually. Since $n/d_T\ge1-x^{-75}$, division gives the
+last row's bound $(2+1/w)V$. The constituent norm estimates are derived in
+\texttt{Polynomial\_Auxiliary\_Level.tex}.
+
+\section{Consequences of Dirichlet GRH and extensions over number fields}\label{sec:field-extensions}
+
+\subsection{Two corollaries of the Dirichlet theorem}
+
+\begin{corollary}[Abelian fields and unitary Hecke characters of the rationals]
+Let $K/\QQ$ be finite abelian. Every zero of $\zeta_K(s)$ in $0<\Re s<1$ has real part $1/2$.
+The same conclusion holds for the $L$-function of every continuous unitary Hecke character of $\QQ$.
+\end{corollary}
+\begin{proof}
+Put $G=\operatorname{Gal}(K/\QQ)$. By abelian class field theory, each $\psi\in\widehat G$
+corresponds to a primitive Dirichlet character $\chi_\psi$. Artin factorization gives
+\[
+  \zeta_K(s)=\prod_{\psi\in\widehat G} L(s,\chi_\psi).
+\]
+Each factor is holomorphic in the open strip. Its order of vanishing there is nonnegative,
+so the zeros of the product are exactly the zeros of the factors, counted with multiplicity.
+For example, $\zeta_{\QQ(\sqrt5)}(s)=\zeta(s)L(s,\chi_5)$, where $\chi_5$ is the quadratic
+character modulo $5$. Conversely, every primitive character of conductor $q$ occurs in the
+product for $\QQ(\zeta_q)$, so the cyclotomic cases alone recover Dirichlet GRH.%
+~\cite[Prop.~6.1]{axiom-tr}
+
+For the second assertion, the idele class group of $\QQ$ is
+$\RR_{>0}\times\widehat{\ZZ}^{\,\times}$. A continuous unitary character on the first
+factor is $r\mapsto r^{-it}$ for some $t\in\RR$. On the compact profinite factor its image
+is finite, giving the idelic character associated with a primitive Dirichlet character $\chi$.
+With this norm convention the $L$-function is $L(s-it,\chi)$. Translation by $it$ preserves
+the real part of every zero. Both conclusions now follow from the Dirichlet result of
+Checks~6 and~8.~\cite[Thm.~1.3(a) and \S27]{liu-tr}
+\end{proof}
+
+\subsection{The totally real and CM theorems of Axiom Math and Liu}
+
+For general totally real fields, the abelian factorization above is unavailable.
+Axiom Math and Liu each obtain the critical-line conclusion for the Dedekind zeta function of
+every totally real field and every CM field (a totally imaginary quadratic extension of a
+totally real field). Both also treat finite-order Hecke characters $\eta$ of a totally real
+field $k$ when the signs $\eta_v(-1)$ agree at all real places. If all signs are positive,
+the cyclic extension cut out by $\eta$ is totally real. If all are negative, it is CM.
+For a mixed example, $\QQ(\sqrt[4]{5})/\QQ(\sqrt5)$ has real embeddings above one place and
+complex embeddings above the other. Its quadratic character therefore falls outside the uniform-sign
+criterion.~\cite[Thms.~1.1, 1.3--1.4]{axiom-tr}~\cite[Thms.~1.1--1.2]{liu-tr}
+
+\paragraph{Axiom Math.}
+The determinant is constructed using a CM extension $k(\sqrt{-\delta})/k$. The averaged
+Colmez formula supplies the period needed to match the main terms. The odd-prime and dyadic
+Brumer--Stark results control Selmer groups in the error. As in Check~6, a quadratic twist
+is selected after fixing a candidate zero. The paper also treats the norm pullbacks
+$\chi\circ N_{K/\QQ}$ of Dirichlet characters for totally real and CM $K$. Appendix~A
+reports seven Lean half-plane nonvanishing theorems with three added axioms (averaged
+Colmez and the two Brumer--Stark inputs). The Cureton--Thorner half-plane $\Re s>31/32$
+enters through an imported Lean proof.~\cite[\S\S1.2--1.3, Thm.~5.7 and App.~A]{axiom-tr}
+
+\paragraph{Liu.}
+An integral trace decomposition expresses the theta calculation over a larger CM field in
+terms of the one-dimensional elliptic CM period. A quadratic large sieve permits a prime
+$d\in[x/2,x]$ to be chosen at each cutoff. Bounds uniform in $d$ then remove the twist
+before Landau's theorem is applied to the remainder for the fixed Galois working field $K$.
+At a zero $\rho$ the resulting residue is $\ord_\rho\zeta_K/[\rho(1-\rho)]$, positive at
+every real zero in the strip. In Check~6 the residue involves a difference of two zero
+multiplicities. Using Liu's last step here would require both the error bounds and the
+cutoff threshold to hold uniformly as $d$ varies with $x$.~\cite[\S3.1 and \S\S21--25]{liu-tr}
+
+Liu further obtains zero- and pole-freeness off the critical line in the open strip for Artin
+factors with a totally real or CM splitting field. For the standard representation of the
+$S_3$ splitting field of $X^3-4X+2$, every Dirichlet twist is also entire. For a CM base
+$F$, Liu's finite-order Hecke criterion is pullback by $N_{F/F^+}$ from a totally even
+character of the maximal real subfield $F^+$. Imaginary norm twists preserve the real parts of
+zeros. The extension to a unitary Weil representation with finite projective image requires
+its determinant to be a finite-order character times an imaginary norm power and the splitting
+field after removing the scalar norm twist to be totally real or CM.~\cite[Thms.~1.2--1.3]{liu-tr}
+
+\begingroup
+\small
+\begin{thebibliography}{99}
+\setlength{\itemsep}{1pt}
+\setlength{\parsep}{0pt}
+\bibitem{alpoge-remark} L.\ Alp\"oge, \emph{A remark on a proof of the Riemann hypothesis},
+  \href{https://alpo.ge/remark.pdf}{author's remark}, 2026.
+\bibitem{sernau} L.\ Sernau and collaborators, \emph{GRH for Dirichlet L-functions, in Lean 4},
+  \leanref{README.md}{readable edition at revision \texttt{72fead102f66}}, 2026.
+\bibitem{adriazola} J.\ Adriazola, \emph{The Alp\"oge--Claude Argument for the Riemann Hypothesis},
+  \adrref{canonical/main.pdf}{canonical reconstruction}, 117 pp., 2026.
+\bibitem{just-rh} J.\ Adriazola, \emph{On Alp\"oge's Proof of the Riemann Hypothesis},
+  \adrref{JustRH/main.pdf}{RH-only manuscript}, 73 pp., 2026.
+\bibitem{route} J.\ Adriazola, \emph{An End-to-End Reconstruction of the Alp\"oge--Claude Route to the Riemann Hypothesis},
+  \adrref{archive/route-notes/RH_Route_Notes.pdf}{archived route notes}, 67 pp., 2026.
+\bibitem{behrend} F.\ A.\ Behrend, \emph{On sets of integers which contain no three terms in arithmetical progression}, Proc.\ Nat.\ Acad.\ Sci.\ USA \textbf{32} (1946), 331--332.
+\bibitem{chebyshev} P.\ L.\ Chebyshev, \emph{M\'emoire sur les nombres premiers}, J.\ Math.\ Pures Appl.\ \textbf{17} (1852), 366--390.
+\bibitem{landau} E.\ Landau, \emph{\"Uber einen Satz von Tschebyschef}, Math.\ Ann.\ \textbf{61} (1905), 527--550.
+\bibitem{mv} H.\ L.\ Montgomery and R.\ C.\ Vaughan, \emph{Multiplicative Number Theory I: Classical Theory}, Cambridge Univ.\ Press, 2007.
+\bibitem{stepanov} S.\ A.\ Stepanov, \emph{On the number of points of a hyperelliptic curve over a finite prime field}, Izv.\ Akad.\ Nauk SSSR Ser.\ Mat.\ \textbf{33} (1969), 1171--1181.
+\bibitem{axiom-tr} Axiom Math, \emph{Report: The Extended Riemann Hypothesis for Dedekind Zeta Functions of Totally Real Fields},
+  Hexagon 2611.01389v1, 2026, \S\S2, 5--6 and Appendix~A.
+\bibitem{liu-tr} B.\ Liu, \emph{On the Generalized Riemann Hypothesis for Totally Real and CM Fields},
+  Hexagon 2611.01371v3, 2026, \S\S21--27.
+\end{thebibliography}
+\endgroup
+\end{document}

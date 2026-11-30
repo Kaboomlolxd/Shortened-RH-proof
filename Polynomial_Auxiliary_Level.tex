@@ -1,0 +1,233 @@
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[margin=0.88in,top=0.82in,bottom=0.85in,headheight=14pt,headsep=12pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{mathpazo}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{booktabs,array,tabularx}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+
+\definecolor{accent}{RGB}{22,68,108}
+\usepackage[colorlinks=true,linkcolor=accent,citecolor=accent,urlcolor=accent,pdfencoding=auto]{hyperref}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape The Polynomial Auxiliary Level $\varpi_M^{x^{40}}$}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\OO}{\mathcal{O}}
+\newcommand{\Tot}{\mathcal{T}}
+\newcommand{\aux}{\mathrm{aux}}
+\newcommand{\rd}{\mathrm{rd}}
+\newcommand{\GL}{\mathrm{GL}}
+
+\newcommand{\leanref}[2]{\href{https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/#1}{#2}}
+
+\title{\bfseries The Polynomial Auxiliary Level $\varpi_M^{x^{40}}$\\[3pt]
+\large Companion Note to \texttt{RH\_GRH\_Short\_Proof.tex}}
+\author{Quantitative level-reduction calculation}
+\date{November 2026}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In the pinned Lean development~\cite{sernau} (used in \texttt{RH\_GRH\_Short\_Proof.tex}), the
+auxiliary completion forms live at the stretched-exponential level $\varpi_M^b$, yielding
+$C_{\aux} = 2x_1^2 b^2$ (quadratic in $b$). Because $C_{\aux}/V$ still grows like $b$, closing
+the determinant comparison at level $\varpi_M^b$ requires a stretched-exponential spreading
+tolerance $\delta = O(V/C_{\aux}) \ll b^{-1}$ (such as the relaxed $\delta = 1/(x_1^2 b)$
+giving $m\Tot_D \le 11V$, or the $O(b^{-4})$ moment floor giving $m\Tot_D \le 36V$), keeping
+the index cost per target dimension at $\Delta/d_T = O(UL) = O(V)$. Lowering the auxiliary
+level to the \emph{polynomial} exponent $e = x^{40}$ drops the auxiliary norm budget to
+$C_{\aux} = x^{80} b L$---\emph{linear} in $b$, matching $V = faL^4 \ge x^{12} b L^4$. The
+ratio $C_{\aux}/V \le x^{68} L^{-3}$ therefore becomes independent of the huge scale $b$: the
+same shifted geometric decay lemma needs only a polynomial tolerance $x^{-75}$ instead of a
+stretched-exponential one (making $n'C_{\aux}/(d_T V) \le x^{-7}L^{-3} = o(1)$), and the index
+cost per target dimension drops from $O(V)$ to $O(U\log x) = o(V)$, tightening the main
+inequality to $m\Tot_D \le (2 + 1/\log x)V$.
+\end{abstract}
+
+We use the admissible datum, target space, lift chain, and weights from
+\texttt{RH\_GRH\_Short\_Proof.tex}, and check the level-dependent hypotheses of the cited
+upstream restriction, exchange, and lift estimates at the auxiliary modulus
+$\mathfrak a^e = (\varpi_M^{x^{40}})\OO_E$, where $\varpi_M\bar\varpi_M = M$. The weight $b$
+at the selected archimedean places still enters the diagram and jet estimates.
+
+\paragraph{Scale bounds.}
+Write $w = \log x$, $e = x^{40}$, $n_* = 2(k + m(5r+1))$, and $B_* = br^4$. Take $x$
+sufficiently large that $x \ge 10^4$, $d \le x$, the fixed constant $P.\texttt{constantBound}$
+is at most $x$, and $|\log(2\pi) - 1 - c_{d,1}| \le w$. From $q_1 = 3q_0\ell_0 m^{22}$,
+$\ell_0 \le 81s \le 2592w$, and $m^{22} \le 2^{22}x^{11}$ we have
+$q_1 \le 7776\cdot 2^{22}q_0 x^{11}w \le x^{12}$ once $\sqrt{x} \ge 7776\cdot 2^{22}q_0$
+(using $w \le \sqrt{x}$), so $f \le q_1 \le x^{12}$. By Proposition~1.4 of
+\texttt{RH\_GRH\_Short\_Proof.tex}, $L \ge (10^6 w)^6$ and $b \ge x^{100}$. We use:
+\[
+\begin{gathered}
+  m \le x,\qquad n_* \le 70x^{11/2} \le x^6,\qquad
+  B_* \le 81b x^{20} \le b x^{21},\qquad
+  B_* + \lceil 20b\rceil \le 2b x^{21},\\
+  \log M \le 22L,\qquad \max(\log q_1, \log d, |\log(1/\Omega)|) \le L,\qquad
+  \log B_* \le 2L,\qquad V \ge x^{12} b L^4.
+\end{gathered}
+\]
+Here $k \le r \le 3x^5$ and $m \le 2\sqrt{x}$ give the rank bound, $1 \le \rd_E \le q_1 d$
+in $\log(1/\Omega) = \log\rd_E - \log(2\pi) + 1 + c_{d,1}$ bounds $|\log(1/\Omega)|$, and
+$f \ge m^{22} \ge x^{11}$ gives $V = fxbL^4 \ge x^{12}bL^4$.
+
+\paragraph{Restriction and transport at exponent $e = x^{40}$.}
+At every infinite place the auxiliary generator has modulus $M^{e/2}$. The restriction
+estimate uses $\beta = M^{x/2}$ and radius $\beta^{20r^4(f+1)}$; its size condition
+$|\varpi_M^e| \ge \beta^{20r^4(f+1)(3r+2)}$ reduces to
+\[
+  e \ge 20xr^4(f+1)(3r+2),
+  \qquad
+  20xr^4(f+1)(3r+2) \le 20x \cdot 81x^{20} \cdot 2x^{12} \cdot 10x^5 = 32400x^{38} \le x^{40}.
+\]
+The remaining restriction hypotheses involve ranks, weights, and spectral gaps independent of
+$e$, so restriction followed by transposed lifts surjects from the auxiliary endpoint at level
+$\varpi_M^e$ onto the principal-level source on $Y_0$ of the lower lift chain
+(\leanref{src/New/Determinant/AuxiliaryForms/DeepLevelVanishing.lean\#L718}{restriction threshold},
+\leanref{src/New/Determinant/AuxiliaryForms/FirstPath.lean\#L288}{surjectivity}).
+
+For a twist $\vartheta$ of conductor ideal $Q_\vartheta$, take the common modulus
+$\varpi_M^e Q_\vartheta$, reducing to $\varpi_M Q_\vartheta$ and $\varpi_M^e$. The first
+reduction preserves prime support, so an $n \times n$ matrix over the larger ring is invertible
+iff its image is, and every fiber has equal size. Since $\mathrm{Nm}(\varpi_M) = M^f$, the
+ratio of $\GL_n$ orders (smaller ring to larger) is
+\[
+  \left(\frac{\mathrm{Nm}(\varpi_M Q_\vartheta)}{\mathrm{Nm}(\varpi_M^e Q_\vartheta)}\right)^{n^2}
+  = M^{f(1-e)n^2},
+\]
+independent of $Q_\vartheta$. The second reduction supplies the auxiliary triangle (contained
+in level $\varpi_M$, ensuring trivial stabilizers for the definite sums). At each of the $m^2$
+turns the prime support and tame characters are unchanged, so after normalizing by the
+trivial-twist scalar, period transport gives the last-path pairing formula for the same target
+lifts with a scalar $\gamma(\vartheta)$ satisfying
+\[
+  \gamma(1) = 1,\qquad
+  |\gamma(\vartheta)| = (\mathrm{Nm}\,Q_\vartheta)^{u/2}\prod_{i,j=0}^{m-1} T_{ij}(\vartheta),
+\]
+where $u$ is independent of $\vartheta$ and $T_{ij}$ are the turn ratios
+(\leanref{src/New/Determinant/AuxiliaryForms/GridFirstColumns.lean\#L88}{first-column factor},
+\leanref{src/New/Determinant/AuxiliaryForms/Turns.lean\#L752}{turn law},
+\leanref{src/New/Determinant/AuxiliaryForms/SpanningForms.lean\#L397}{period transport}).
+
+\paragraph{Finite denominators.}
+At primes allowed for $\vartheta$, each of the $2m$ last-path edges is cleared by
+$(M^e)^{2fn_*^2}(M^e d)^{B_*}$ (gauge estimate for matrix-indicator data), and the middle
+flip determinant by $(M^e q_1)^{fm(B_*+\lceil 20b\rceil)}$; conductor factors are units at
+allowed primes. The combined clearing integer $N_{\mathrm{clr}}$ satisfies
+\[
+\begin{aligned}
+  \log N_{\mathrm{clr}}
+  &\le fm(B_* + \lceil 20b\rceil)(e\log M + \log q_1)
+      + 2m\bigl(2fn_*^2 e\log M + B_*(e\log M + \log d)\bigr)\\
+  &\le \bigl(46x^{74}b + 88x^{65} + 46x^{62}b\bigr)L
+   \le 180x^{74}bL
+\end{aligned}
+\]
+(\leanref{src/New/Determinant/AuxiliaryForms/SpanningForms.lean\#L89}{edge gauge},
+\leanref{src/New/Determinant/AuxiliaryForms/SpanningForms.lean\#L157}{middle pairing}).
+
+\paragraph{Archimedean conjugate norms.}
+At $\vartheta = 1$, let $R = \OO_E/(\varpi_M^e)$, so $\log|R| = fe\log M \le 22x^{52}L$.
+The two paths and $m^2$ turns contribute at most $|R|^{4mn_*^2 + m^2 n_*}$ matrix choices,
+multiplied by class counts across the $2m+1$ nodes. The logarithmic bounds are:
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}X l@{}}
+\toprule
+Factor & Upper bound \\
+\midrule
+Matrix data and turns ($4mn_*^2 + m^2n_* \le 5x^{13}$, times $\log|R| \le 22x^{52}L$) & $110x^{65}L$ \\
+Classes at $2m+1 \le 3x$ nodes (each $x^{29}(1+e\log M) \le 23x^{69}L$) & $69x^{70}L$ \\
+Jets along $2m$ edges of the last path (operator norm, before squaring) & $16x^{50}bL$ \\
+Middle branching factor and dual hook factor, each ($\le (B_*^{B_*})^3$) & $6x^{21}bL$ \\
+Squared norm of auxiliary endpoint short basis ($6(fn_*+B_*)\log(6q_1 d(fn_*)^2)$) & $600x^{21}bL$ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+For a single edge, the jet estimate with growth parameter $1$ gives
+\[
+  P.\texttt{constantBound}\,(q_1 n_*^2 + 1)^2 + fn_*^2\log 4
+  + \tfrac{1}{2}fn_* B_*(1 + \log B_* + |\log(1/\Omega)|)
+  \le 4x^{49} + 2x^{24} + 2x^{39}bL \le 8x^{49}bL,
+\]
+and in the last row $6q_1 d(fn_*)^2 \le 6x^{49} \le x^{50}$ gives $\log \le 50w \le 50L$
+(\leanref{src/New/Determinant/AuxiliaryForms/LastPath.lean\#L891}{term count},
+\leanref{src/New/UpperBound/Size/Estimates.lean\#L248}{class count},
+\leanref{src/New/UpperBound/Kernels/JetConjugatesAndBounds.lean\#L696}{jet bound},
+\leanref{src/New/UpperBound/Size/ShortColumns.lean\#L362}{short basis}).
+
+Summing the first four rows (counting branching once) gives a period log bound of at most
+$(110 + 69 + 16 + 6)x^{70}bL = 201x^{70}bL$. Rescaling the surjective restriction map so the
+twist-independent scalar in the dual pairing becomes $N_{\mathrm{clr}}$ times the dual hook
+number makes the transported pairings integral in the dual-recovery lattice and bounds the
+recovered norms by duality. Squaring, adding the endpoint squared norm, and applying the good
+projection (adding $x^{99} \le b$) yields, for every projected auxiliary form $y$,
+\[
+  \log\|\Theta_1 y\|_\sigma^2
+  \le \bigl(2(180x^{74} + 201x^{70} + 6x^{21}) + 600x^{21}\bigr)bL + x^{99}
+  \le 1375x^{74}bL \le x^{80}bL
+\]
+(\leanref{src/New/Determinant/AuxiliaryForms/SpanningForms.lean\#L635}{pairing formula},
+\leanref{src/New/Determinant/AuxiliaryForms/SpanningForms.lean\#L463}{integral recovery},
+\leanref{src/New/Determinant/AuxiliaryForms/SpanningForms.lean\#L668}{norm recovery},
+\leanref{src/New/UpperBound/Size/ArchimedeanSize.lean\#L526}{good projection}).
+
+\paragraph{Completion and main inequality via shifted geometric decay.}
+On the single-lift twist family of input~\textbf{C}, each inverse turn ratio has height at
+most $tx_1$ with $t = 5r$ (\leanref{src/New/Determinant/Twist/LongForms.lean\#L108}{turn ratios}),
+and the conductor norm power is a unit at allowed primes, so $|\gamma(\vartheta_\iota)|^{-2}$
+has height at most $2m^2(5r)x_1 \le 30x^7 x_1 \le x_1^2 \le b$. Thus Lemma~2.2 of
+\texttt{RH\_GRH\_Short\_Proof.tex} applies with $C_{\aux} = x^{80}bL$.
+
+Now invoke Lemma~2.1 of \texttt{RH\_GRH\_Short\_Proof.tex} (shifted geometric decay) directly
+with $\delta = \frac{1}{6}x^{-75} \ge 10/b^4$ (no separate covering theorem is needed). Since
+$\log(6x^{75}) + 1 \le 76w$, we get $|t|\,d_X < 152w\,d_T$, ramified-source loss at most
+$152w b^{-8} d_T \le \frac{1}{2}x^{-75} d_T$, hence
+\[
+  \frac{n'}{d_T} \le 3\delta + \frac{1}{2}x^{-75} = x^{-75},
+  \qquad
+  \Delta = 2|t|\,d_S U \le 304w\,U d_T.
+\]
+Substituting $c = n(H - m\Tot_D + V)$ and $(n - d_T)H \le 0$ into Lemma~2.2 gives
+\[
+  nm\Tot_D \le (n + d_T)V + 2\Delta + d_T b + n'(C_{\aux} + b).
+\]
+Dividing the extra costs by $d_T V$ (using $V = UL \ge x^{12}bL^4$ and $L \ge (10^6 w)^6$):
+\[
+  \frac{2\Delta}{d_T V} \le \frac{608w}{L} \le \frac{1}{4w},
+  \qquad
+  \frac{b + x^{-75}(x^{80}bL + b)}{V} \le x^{-12}L^{-4} + x^{-7}L^{-3} + x^{-87}L^{-4}
+  \le 3x^{-7} \le \frac{1}{4w}.
+\]
+In particular, $nm\Tot_D \le 4d_T V$, so dividing by $n > 0$ immediately yields
+$m\Tot_D \le \frac{4d_T}{n}V \le \frac{4}{1-x^{-75}}V \le 5V \le faL^5$ (and keeping the
+$\frac{1}{4w}$ bounds gives $m\Tot_D \le \frac{2 + 1/(2w)}{1 - x^{-75}}V \le (2 + 1/\log x)V$).
+
+The accompanying Lean patch \texttt{lean\_verify/polynomial-grid.patch} implements the same
+level change on top of~\cite{sernau}; its kernel check is separate from this hand calculation.
+
+\begingroup
+\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{1pt}
+\setlength{\parsep}{0pt}
+\bibitem{sernau} L.\ Sernau and collaborators, \emph{GRH for Dirichlet L-functions, in Lean 4},
+  \leanref{README.md}{readable edition at revision \texttt{72fead102f66}}, 2026.
+\end{thebibliography}
+\endgroup
+\end{document}

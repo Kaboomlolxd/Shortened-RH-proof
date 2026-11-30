@@ -1,6 +1,7 @@
 # Shortened Exposition, Primer, and Polynomial Auxiliary-Level Reduction for the Alpöge–Claude Dirichlet GRH Proof
 
-[![License: CC BY 4.0](https://img.shields.io/badge/License-CC_BY_4.0-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/)
+[![License: CC BY 4.0](https://img.shields.io/badge/License-CC_BY_4.0-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/) 
+Zenodo: https://zenodo.org/records/24690760
 
 This repository contains a self-contained short exposition, an intuition-first primer and pen-and-paper verification workout, a polynomial auxiliary-level reduction note, and accompanying Lean 4 verification files for the endgame of the Alpöge–Claude proof of the Riemann Hypothesis (RH) and Generalized Riemann Hypothesis (GRH) for Dirichlet $L$-functions, built on top of the pinned readable Lean 4 development [`lsernau/grh-lean`](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh) at commit `72fead102f663d5c7a407964a13dc0cf9d977207`.
 
